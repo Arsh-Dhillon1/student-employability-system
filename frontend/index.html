@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en" data-theme="sage" data-page="welcome">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlaceCraft - Placement Preparation</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="PlaceCraft home">
+        <span class="brand-mark">P</span>
+        <span>PlaceCraft</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <p class="sidebar-section-label">Overview</p>
+        <button class="nav-item active" data-view="dashboard" aria-current="page"><span>⌂</span> Dashboard</button>
+        <button class="nav-item" data-view="performance"><span>◫</span> Performance</button>
+        <p class="sidebar-section-label">Prepare</p>
+        <button class="nav-item" data-view="companies"><span>▦</span> Companies</button>
+        <button class="nav-item" data-view="companies" data-nav-key="saved-companies" data-sidebar-action="saved-companies"><span>★</span> Saved companies</button>
+        <button class="nav-item" data-view="practice"><span>✓</span> Practice</button>
+        <button class="nav-item" data-view="practice" data-nav-key="mock-tests" data-sidebar-action="mock-tests"><span>◷</span> Mock tests</button>
+        <button class="nav-item" data-view="dashboard" data-nav-key="roadmap" data-sidebar-action="roadmap"><span>☷</span> Preparation roadmap</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="nav-item" data-view="profile"><span>♙</span> Profile</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+      </div>
+    </aside>
+
+    <main class="app-shell">
+      <header class="topbar">
+        <button class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
+        <label class="search-box">
+          <span>⌕</span>
+          <input id="globalSearch" type="search" placeholder="Search companies, roles or topics" autocomplete="off" />
+          <kbd>/</kbd>
+        </label>
+        <div class="top-actions">
+          <button class="icon-button" aria-label="Notifications">♢<span class="notification-dot"></span></button>
+          <button class="avatar" data-view="profile" aria-label="Open profile">AK</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section id="welcomeView" class="view active welcome-view">
+          <header class="welcome-header">
+            <div class="welcome-brand"><span class="welcome-brand-mark">P</span><span>PlaceCraft</span></div>
+            <span class="welcome-header-note">Engineering student placement prep</span>
+          </header>
+          <div class="welcome-card">
+            <div class="welcome-copy">
+              <p class="eyebrow">A calmer start to your placement journey</p>
+              <h1>Your next step starts with believing you can.</h1>
+              <p class="welcome-lead">You don't need to have everything figured out today. Learn at your pace, practise one skill at a time, and take the next step together.</p>
+              <p class="welcome-support">Explore hiring guides, prepare for interviews, and make space for the opportunities ahead.</p>
+              <button class="welcome-enter" data-view="dashboard" aria-label="Enter your placement preparation workspace">
+                <span>Go to my workspace</span><span class="welcome-enter-icon" aria-hidden="true">→</span>
+              </button>
+              <p class="welcome-reassurance"><span aria-hidden="true">✳</span> A steady path, not a race.</p>
+            </div>
+            <div class="welcome-art">
+              <svg viewBox="0 0 640 480" role="img" aria-labelledby="studentArtTitle studentArtDescription">
+                <title id="studentArtTitle">Two engineering students preparing for their next opportunity</title>
+                <desc id="studentArtDescription">A young woman and a young man share a laptop and notes on a college campus, looking hopeful about the future.</desc>
+                <defs>
+                  <linearGradient id="artSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7f0e9"/><stop offset="1" stop-color="#f2f4e9"/></linearGradient>
+                  <linearGradient id="artLaptop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#58776b"/><stop offset="1" stop-color="#3d5d52"/></linearGradient>
+                </defs>
+                <rect x="14" y="12" width="612" height="456" rx="34" fill="url(#artSky)"/>
+                <circle cx="522" cy="93" r="36" fill="#f3d9a8"/>
+                <path d="M56 178h114v176H56zM193 130h179v224H193zM393 176h185v178H393z" fill="#d2dfd2"/>
+                <path d="M45 178h135M184 130h198M383 176h205" stroke="#718f7e" stroke-width="8" stroke-linecap="round"/>
+                <path d="M77 213h27v34H77zM122 213h27v34h-27zM77 267h27v34H77zM122 267h27v34h-27zM220 168h37v44h-37zM279 168h37v44h-37zM220 231h37v44h-37zM279 231h37v44h-37zM425 211h34v42h-34zM479 211h34v42h-34zM425 272h34v42h-34zM479 272h34v42h-34z" fill="#f5f5ec"/>
+                <path d="M32 355h576" stroke="#a9bda9" stroke-width="5" stroke-linecap="round"/>
+                <path d="M66 353c5-40 24-54 42-54s37 14 42 54M483 353c5-34 20-46 36-46s31 12 36 46" fill="#86a88c"/>
+                <path d="M103 303v52M519 315v40" stroke="#66856c" stroke-width="5"/>
+                <ellipse cx="314" cy="411" rx="191" ry="22" fill="#c6d6c6"/>
+                <path d="M186 383h258l-20 23H205z" fill="#8b735e"/>
+                <path d="M209 406h13v30h-13zM409 406h13v30h-13z" fill="#77604f"/>
+                <circle cx="250" cy="221" r="34" fill="#bd805f"/>
+                <path d="M218 217c0-30 20-49 42-49 20 0 35 17 35 39-12-10-25-15-41-14-10 13-21 20-36 24z" fill="#273d36"/>
+                <path d="M214 275c10-20 23-29 41-29 18 0 34 10 43 29l14 92h-114z" fill="#668c7c"/>
+                <path d="M235 364h30v50h-30zM270 364h28v50h-28z" fill="#344b44"/>
+                <path d="M237 411h33v10h-38zM272 411h33v10h-38z" fill="#e7e2d4"/>
+                <path d="M224 282l-28 59M293 282l20 48" stroke="#bd805f" stroke-width="13" stroke-linecap="round"/>
+                <circle cx="378" cy="218" r="34" fill="#8c5944"/>
+                <path d="M345 215c3-29 20-46 42-46 18 0 31 12 34 33-14-8-28-10-43-6-9 10-19 16-33 19z" fill="#312d2a"/>
+                <path d="M340 275c9-19 22-29 40-29 20 0 35 11 44 31l12 90h-112z" fill="#d4a36f"/>
+                <path d="M355 363h29v51h-29zM389 363h28v51h-28z" fill="#435950"/>
+                <path d="M355 411h34v10h-39zM390 411h34v10h-39z" fill="#eee8d9"/>
+                <path d="M351 281l-19 49M412 281l30 49" stroke="#8c5944" stroke-width="13" stroke-linecap="round"/>
+                <rect x="305" y="319" width="76" height="51" rx="5" fill="url(#artLaptop)"/>
+                <path d="M296 372h94l-9 8h-77z" fill="#526a5f"/>
+                <rect x="314" y="328" width="58" height="33" rx="2" fill="#dce8dd"/>
+                <path d="M323 339h39M323 346h30M323 353h34" stroke="#7b9985" stroke-width="3" stroke-linecap="round"/>
+                <path d="M280 291l30 19M389 294l-14 17" stroke="#bd805f" stroke-width="10" stroke-linecap="round"/>
+                <path d="M284 293l24 17" stroke="#8c5944" stroke-width="9" stroke-linecap="round"/>
+                <path d="M466 119l7 14 15 2-11 10 3 15-14-7-13 7 3-15-11-10 15-2z" fill="#fffdf5" opacity=".9"/>
+              </svg>
+              <div class="welcome-art-note"><span class="welcome-art-dot"></span> Your journey, your pace</div>
+            </div>
+          </div>
+          <footer class="welcome-footer">
+            <span>© 2026 PlaceCraft</span>
+            <span>Made for students preparing for what comes next.</span>
+            <span>Small steps count. Start wherever you are.</span>
+          </footer>
+        </section>
+
+        <section id="dashboardView" class="view">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow">Dashboard</p>
+              <h1>Good morning, Abhishek</h1>
+              <p class="muted">A steady plan beats a stressful sprint. Choose one useful next step.</p>
+            </div>
+            <button class="primary-button" id="addCompanyButton"><span>＋</span> Add company</button>
+          </div>
+
+          <section class="career-hero">
+            <div class="career-hero-copy">
+              <span class="hero-kicker">YOUR ENGINEERING CAREER WORKSPACE</span>
+              <h2>Build interview confidence, one round at a time.</h2>
+              <p>Explore hiring guides, practise core skills and keep track of your preparation—all in one calm place.</p>
+              <div class="hero-actions"><button class="hero-primary" data-view="companies">Explore company guides <span>→</span></button><button class="hero-secondary" data-view="practice">Start a short practice</button></div>
+            </div>
+            <aside class="weekly-plan">
+              <div class="weekly-plan-top"><span class="weekly-icon">✳</span><span class="hero-kicker">YOUR ROADMAP</span></div>
+              <strong><span id="roadmapProgress">0</span><small> / 4 steps complete</small></strong>
+              <div class="roadmap-progress"><span id="roadmapProgressBar"></span></div>
+              <p>There is no rush. Progress at a pace that works for you.</p>
+              <button data-view="performance">View your progress <span>→</span></button>
+            </aside>
+            <div class="hero-decoration" aria-hidden="true"></div>
+          </section>
+
+          <p class="demo-data-note">Preview only: dashboard metrics and sample company guides are illustrative until linked to your account and verified data.</p>
+          <div class="metric-grid">
+            <article class="metric-card">
+              <span class="metric-icon blue">◎</span>
+              <div><p>Overall accuracy</p><strong>78%</strong><small class="positive">↑ 6% this month</small></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon purple">✓</span>
+              <div><p>Questions solved</p><strong>284</strong><small>of 500 questions</small></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon orange">◷</span>
+              <div><p>Study streak</p><strong>12 days</strong><small class="positive">Personal best: 18</small></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon green">★</span>
+              <div><p>Mock tests</p><strong>8</strong><small>2 upcoming</small></div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel companies-panel">
+              <div class="panel-header">
+                <div><p class="eyebrow">Sample company guides</p><h2>Where do you want to prepare?</h2></div>
+                <button class="text-button" data-view="companies">View all <span>→</span></button>
+              </div>
+              <div class="company-grid" id="companyGrid"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div><p class="eyebrow">Performance</p><h2>Accuracy trend</h2></div>
+                <select class="compact-select" aria-label="Accuracy period"><option>Last 7 days</option><option>Last 30 days</option></select>
+              </div>
+              <div class="chart" aria-label="Weekly accuracy chart">
+                <div class="chart-grid"></div>
+                <div class="bars">
+                  <span style="--height:55%"><em>62%</em></span>
+                  <span style="--height:68%"><em>68%</em></span>
+                  <span style="--height:61%"><em>64%</em></span>
+                  <span style="--height:76%"><em>76%</em></span>
+                  <span style="--height:72%"><em>72%</em></span>
+                  <span style="--height:82%"><em>82%</em></span>
+                  <span class="current" style="--height:78%"><em>78%</em></span>
+                </div>
+                <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+              </div>
+            </section>
+
+            <section class="panel focus-panel">
+              <div class="panel-header"><div><p class="eyebrow">Smart plan</p><h2>Today's focus</h2></div></div>
+              <div class="focus-list">
+                <button class="focus-item" data-topic="Dynamic Programming"><span class="topic-icon dp">DP</span><span><strong>Dynamic Programming</strong><small>12 questions left</small></span><em>40 min</em></button>
+                <button class="focus-item" data-topic="Operating Systems"><span class="topic-icon os">OS</span><span><strong>Operating Systems</strong><small>Processes & scheduling</small></span><em>25 min</em></button>
+                <button class="focus-item" data-topic="System Design"><span class="topic-icon sd">SD</span><span><strong>System Design</strong><small>Review high-level design</small></span><em>30 min</em></button>
+              </div>
+            </section>
+
+            <section class="panel activity-panel">
+              <div class="panel-header"><div><p class="eyebrow">Continue</p><h2>Recent activity</h2></div></div>
+              <div class="activity-list">
+                <button class="activity-item"><span class="company-logo amazon">a</span><span><strong>Amazon OA Practice</strong><small>Mock test · Yesterday</small></span><span class="activity-score good">84%</span></button>
+                <button class="activity-item"><span class="company-logo microsoft">M</span><span><strong>Microsoft Interview Prep</strong><small>Graph algorithms · 2 days ago</small></span><span class="activity-score">76%</span></button>
+                <button class="activity-item"><span class="company-logo google">G</span><span><strong>Google Coding Round</strong><small>Practice set · 3 days ago</small></span><span class="activity-score good">91%</span></button>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel roadmap-panel">
+            <div class="panel-header"><div><p class="eyebrow">A helpful path, not a deadline</p><h2>Your placement preparation roadmap</h2></div><span class="tag">Personal checklist</span></div>
+            <p class="roadmap-intro">Choose manageable milestones. You can change or revisit them whenever you like.</p>
+            <div class="roadmap-steps" id="roadmapSteps">
+              <button class="roadmap-step" data-roadmap-step="0"><span class="roadmap-check">✓</span><span><strong>Pick a few target companies</strong><small>Explore role-specific hiring guides</small></span><span class="roadmap-arrow">→</span></button>
+              <button class="roadmap-step" data-roadmap-step="1"><span class="roadmap-check">✓</span><span><strong>Review the fundamentals</strong><small>Choose topics that matter for your target role</small></span><span class="roadmap-arrow">→</span></button>
+              <button class="roadmap-step" data-roadmap-step="2"><span class="roadmap-check">✓</span><span><strong>Practise with feedback</strong><small>Try questions and learn from explanations</small></span><span class="roadmap-arrow">→</span></button>
+              <button class="roadmap-step" data-roadmap-step="3"><span class="roadmap-check">✓</span><span><strong>Reflect and prepare for interviews</strong><small>Review progress and plan your next session</small></span><span class="roadmap-arrow">→</span></button>
+            </div>
+          </section>
+        </section>
+
+        <section id="companiesView" class="view">
+          <div class="welcome-row">
+            <div><p class="eyebrow">Company preparation</p><h1>Explore company guides</h1><p class="muted">Study sample hiring paths, round topics and community-submitted experiences.</p></div>
+            <button class="primary-button" id="addCompanyButton2"><span>＋</span> Add company</button>
+          </div>
+          <div class="filter-row">
+            <label class="filter-search"><span>⌕</span><input id="companySearch" type="search" placeholder="Search company" /></label>
+            <select id="industryFilter"><option value="">All industries</option><option>Product</option><option>Service</option><option>Fintech</option><option>Community</option></select>
+            <select id="guideFilter" aria-label="Filter company guides"><option value="all">All guides</option><option value="bookmarked">Bookmarked</option><option value="community">Community added</option></select>
+          </div>
+          <p class="data-note">Company examples are for practice only. Hiring rounds vary by role, year and location; always confirm details with official company and campus placement notices.</p>
+          <div class="company-directory" id="companyDirectory"></div>
+        </section>
+
+        <section id="companyDetailView" class="view">
+          <button class="back-button" id="backToCompanies">← Back to companies</button>
+          <div id="companyDetail"></div>
+        </section>
+
+        <section id="practiceView" class="view">
+          <div class="welcome-row"><div><p class="eyebrow">Practice arena</p><h1>Sharpen your skills</h1><p class="muted">Practice company-specific questions and timed mock tests.</p></div></div>
+          <div class="practice-layout">
+            <section class="panel practice-card"><div class="panel-header"><div><p class="eyebrow">Recommended</p><h2>Daily practice set</h2></div><strong>3 questions</strong></div><div class="practice-progress"><span style="width:60%"></span></div><p>A short set across core topics</p><button class="primary-button" id="startPractice">Start practice</button></section>
+            <section class="panel practice-card"><div class="panel-header"><div><p class="eyebrow">Mock test preview</p><h2>Quick company-style set</h2></div><span class="tag">3 questions</span></div><p>Try a short preview with coding and CS fundamentals.</p><button class="secondary-button" id="startMock">Start mock preview</button></section>
+            <section class="panel topic-card"><h2>Topic-wise practice</h2><div id="topicList"></div></section>
+          </div>
+          <section class="panel quiz-panel" id="quizPanel" hidden>
+            <div class="panel-header"><div><p class="eyebrow" id="quizMode">Practice session</p><h2 id="quizTitle">Question 1 of 3</h2></div><button class="secondary-button" id="exitQuiz">Exit session</button></div>
+            <p class="quiz-question" id="quizQuestion"></p>
+            <div class="quiz-options" id="quizOptions"></div>
+            <p class="quiz-feedback" id="quizFeedback" aria-live="polite"></p>
+            <div class="quiz-footer"><span id="quizProgress">1 / 3</span><button class="primary-button" id="checkAnswer" disabled>Check answer</button><button class="primary-button" id="nextQuestion" hidden>Next question</button></div>
+          </section>
+        </section>
+
+        <section id="performanceView" class="view">
+          <div class="welcome-row"><div><p class="eyebrow">Analytics</p><h1>Performance report</h1><p class="muted">Understand your strengths and where to improve.</p></div><button class="secondary-button" id="downloadReport">Export sample report</button></div>
+          <div class="performance-grid">
+            <section class="panel stat-panel"><p class="eyebrow">Overall score</p><div class="score-ring"><strong>78</strong><span>/100</span></div></section>
+            <section class="panel stat-panel"><p class="eyebrow">Topic mastery</p><div class="mastery-list" id="masteryList"></div></section>
+            <section class="panel recommendation-panel"><p class="eyebrow">Suggested focus · sample data</p><h2>Your next best actions</h2><ol><li><span>1</span><div><strong>Review Dynamic Programming</strong><small>Use practice results to identify which concepts need more review.</small></div></li><li><span>2</span><div><strong>Practise OS scheduling</strong><small>Revisit process and scheduling fundamentals.</small></div></li><li><span>3</span><div><strong>Try a short mock preview</strong><small>Practise explaining your reasoning under time pressure.</small></div></li></ol></section>
+          </div>
+        </section>
+
+        <section id="profileView" class="view"><div class="welcome-row"><div><p class="eyebrow">Student profile</p><h1>Arjun Kumar</h1><p class="muted">Computer Science · 2027 batch</p></div></div><section class="panel profile-panel"><h2>Profile completion</h2><div class="practice-progress"><span style="width:72%"></span></div><p>72% complete</p></section></section>
+        <section id="settingsView" class="view">
+          <div class="welcome-row"><div><p class="eyebrow">Settings</p><h1>Preferences</h1><p class="muted">Make your study space comfortable and focused.</p></div></div>
+          <section class="panel profile-panel theme-settings">
+            <p class="eyebrow">Personalize your space</p><h2>Choose a calm background</h2>
+            <p class="muted">Pick a soft, low-glare color. Your choice is saved on this device.</p>
+            <div class="theme-options" role="group" aria-label="Background color options">
+              <button class="theme-option" data-theme-choice="sage" aria-pressed="false"><span class="theme-swatch sage-swatch"></span><span><strong>Soft sage</strong><small>Fresh & balanced</small></span><span class="theme-check">✓</span></button>
+              <button class="theme-option" data-theme-choice="sky" aria-pressed="false"><span class="theme-swatch sky-swatch"></span><span><strong>Quiet sky</strong><small>Cool & clear</small></span><span class="theme-check">✓</span></button>
+              <button class="theme-option" data-theme-choice="lavender" aria-pressed="false"><span class="theme-swatch lavender-swatch"></span><span><strong>Soft lavender</strong><small>Gentle & restful</small></span><span class="theme-check">✓</span></button>
+              <button class="theme-option" data-theme-choice="warm" aria-pressed="false"><span class="theme-swatch warm-swatch"></span><span><strong>Warm neutral</strong><small>Soft & welcoming</small></span><span class="theme-check">✓</span></button>
+            </div>
+          </section>
+          <section class="panel profile-panel notification-settings"><h2>Notification preferences</h2><label class="setting-row"><span>Company updates</span><input type="checkbox" checked /></label><label class="setting-row"><span>Practice reminders</span><input type="checkbox" checked /></label></section>
+        </section>
+
+        <footer class="app-footer">
+          <div class="app-footer-main">
+            <div class="app-footer-brand">
+              <span class="footer-brand-mark">P</span>
+              <div><strong>PlaceCraft</strong><small>Prepare with purpose. Progress at your pace.</small></div>
+            </div>
+            <nav class="app-footer-nav" aria-label="Footer navigation">
+              <button data-view="dashboard">Dashboard</button>
+              <button data-view="companies">Company guides</button>
+              <button data-view="practice">Practice</button>
+              <button data-view="settings">Preferences</button>
+            </nav>
+          </div>
+          <div class="app-footer-bottom">
+            <span>© 2026 PlaceCraft · Student preparation workspace</span>
+            <span>Sample hiring information should be checked with official sources.</span>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <div class="modal-backdrop" id="companyModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <form class="modal" id="companyForm">
+        <div class="modal-header"><div><p class="eyebrow">Community contribution</p><h2 id="modalTitle">Add a company</h2><p class="muted">Prototype only: this draft stays in this browser.</p></div><button type="button" class="close-button" id="closeModal">×</button></div>
+        <div class="form-grid">
+          <label>Company name<input name="company" required placeholder="e.g. NVIDIA" /></label>
+          <label>Job role<input name="role" required placeholder="e.g. Software Engineer" /></label>
+          <label>Visit type<select name="type"><option>On-campus</option><option>Off-campus</option><option>Referral</option></select></label>
+          <label>Visit date<input name="date" type="month" /></label>
+          <label class="full-width">Hiring process<textarea name="process" rows="4" required placeholder="Describe the rounds: online assessment, technical interviews, HR round..."></textarea></label>
+        </div>
+        <div class="modal-actions"><button type="button" class="secondary-button" id="cancelModal">Cancel</button><button type="submit" class="primary-button">Save local draft</button></div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast">Saved in this browser</div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
