@@ -1,8 +1,9 @@
 const API = "http://localhost:8000";
+const TOKEN_KEY = "placecraft-token";
 
 let companies = [];
 let bookmarkedSlugs = [];
-let currentStudent = null;
+let currentUser = null;
 let roadmapSteps = [];
 let summaryData = null;
 
@@ -28,18 +29,157 @@ function showToast(message) {
   setTimeout(() => toast.classList.remove("show"), 2500);
 }
 
-// --- 1. Student Profile (GET / POST / PUT /students/) ---
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
 
-async function loadStudent() {
+function setToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+async function authFetch(url, options = {}) {
+  const token = getToken();
+  const headers = { ...(options.headers || {}) };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401 && token) {
+    setToken(null);
+    currentUser = null;
+    showView("auth");
+    showToast("Session expired. Please log in again.");
+  }
+  return res;
+}
+
+// --- 1. Authentication (Login / Signup / Logout / Profile) ---
+
+function switchAuthTab(tabName) {
+  const isLogin = tabName === "login";
+  document.querySelectorAll("[data-auth-tab]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.authTab === tabName);
+  });
+  document.querySelector("#loginForm").hidden = !isLogin;
+  document.querySelector("#signupForm").hidden = isLogin;
+  document.querySelector("#authHeading").textContent = isLogin ? "Welcome back" : "Create your account";
+  document.querySelector("#authSubheading").textContent = isLogin
+    ? "Log in to access your saved companies, roadmap, and practice scores."
+    : "Sign up to save your placement progress and practice analytics.";
+}
+
+document.querySelectorAll("[data-auth-tab]").forEach(btn => {
+  btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
+});
+
+document.querySelector("#enterWorkspaceBtn").addEventListener("click", () => {
+  if (currentUser) showView("dashboard");
+  else showView("auth");
+});
+
+document.querySelector("#backToWelcome").addEventListener("click", () => showView("welcome"));
+
+document.querySelector("#loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
   try {
-    const res = await fetch(`${API}/students/`);
-    if (!res.ok) throw new Error("Failed to load student profile");
-    const students = await res.json();
-    currentStudent = students.length > 0 ? students[0] : null;
-    renderStudentProfile();
+    const res = await fetch(`${API}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: values.get("email").trim(),
+        password: values.get("password"),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(data.detail || "Invalid email or password");
+      return;
+    }
+    setToken(data.access_token);
+    currentUser = data.user;
+    event.currentTarget.reset();
+    await loadWorkspaceData();
+    showView("dashboard");
+    showToast(`Welcome back, ${currentUser.full_name.split(" ")[0]}`);
+  } catch (err) {
+    console.error(err);
+    showToast("Backend server is not reachable");
+  }
+});
+
+document.querySelector("#signupForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  try {
+    const res = await fetch(`${API}/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: values.get("full_name").trim(),
+        email: values.get("email").trim(),
+        password: values.get("password"),
+        branch: values.get("branch").trim(),
+        graduation_year: Number(values.get("graduation_year")),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(data.detail || "Could not create account");
+      return;
+    }
+    setToken(data.access_token);
+    currentUser = data.user;
+    event.currentTarget.reset();
+    await loadWorkspaceData();
+    showView("dashboard");
+    showToast("Account created!");
+  } catch (err) {
+    console.error(err);
+    showToast("Backend server is not reachable");
+  }
+});
+
+async function logoutUser() {
+  try {
+    await fetch(`${API}/auth/logout`, { method: "POST" });
+  } catch (_) {
+    // Stateless JWT logout still clears local token
+  }
+  setToken(null);
+  currentUser = null;
+  bookmarkedSlugs = [];
+  roadmapSteps = [];
+  summaryData = null;
+  switchAuthTab("login");
+  showView("auth");
+  showToast("Logged out");
+}
+
+document.querySelector("#logoutButton").addEventListener("click", logoutUser);
+document.querySelector("#profileLogoutButton").addEventListener("click", logoutUser);
+
+async function initSession() {
+  const token = getToken();
+  if (!token) return;
+  try {
+    const res = await authFetch(`${API}/auth/me`);
+    if (!res.ok) {
+      setToken(null);
+      return;
+    }
+    currentUser = await res.json();
+    await loadWorkspaceData();
+    showView("dashboard");
   } catch (err) {
     console.error(err);
   }
+}
+
+async function loadWorkspaceData() {
+  renderStudentProfile();
+  await Promise.all([loadCompanies(), loadRoadmap(), loadSummary()]);
 }
 
 function getInitials(name) {
@@ -56,32 +196,32 @@ function renderStudentProfile() {
   const bar = document.querySelector("#profileCompletionBar");
   const text = document.querySelector("#profileCompletionText");
 
-  if (!currentStudent) {
+  if (!currentUser) {
     greeting.textContent = "Good morning, Student";
     avatar.textContent = "ST";
-    profileName.textContent = "Create your profile";
-    profileMeta.textContent = "Fill out the form below to save your details to the database";
+    profileName.textContent = "Student Profile";
+    profileMeta.textContent = "Log in to view your profile";
     bar.style.width = "0%";
     text.textContent = "0% complete";
     return;
   }
 
-  const firstName = currentStudent.full_name.trim().split(/\s+/)[0] || "Student";
+  const firstName = currentUser.full_name.trim().split(/\s+/)[0] || "Student";
   greeting.textContent = `Good morning, ${firstName}`;
-  avatar.textContent = getInitials(currentStudent.full_name);
-  profileName.textContent = currentStudent.full_name;
-  profileMeta.textContent = `${currentStudent.branch} · ${currentStudent.graduation_year} batch`;
+  avatar.textContent = getInitials(currentUser.full_name);
+  profileName.textContent = currentUser.full_name;
+  profileMeta.textContent = `${currentUser.branch} · ${currentUser.graduation_year} batch`;
 
-  document.querySelector("#profileFullName").value = currentStudent.full_name;
-  document.querySelector("#profileEmail").value = currentStudent.email;
-  document.querySelector("#profileBranch").value = currentStudent.branch;
-  document.querySelector("#profileGradYear").value = currentStudent.graduation_year;
+  document.querySelector("#profileFullName").value = currentUser.full_name;
+  document.querySelector("#profileEmail").value = currentUser.email;
+  document.querySelector("#profileBranch").value = currentUser.branch;
+  document.querySelector("#profileGradYear").value = currentUser.graduation_year;
 
   const filledFields = [
-    currentStudent.full_name,
-    currentStudent.email,
-    currentStudent.branch,
-    currentStudent.graduation_year,
+    currentUser.full_name,
+    currentUser.email,
+    currentUser.branch,
+    currentUser.graduation_year,
   ].filter(Boolean).length;
   const pct = Math.round((filledFields / 4) * 100);
   bar.style.width = `${pct}%`;
@@ -90,8 +230,8 @@ function renderStudentProfile() {
 
 document.querySelector("#profileForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const form = event.currentTarget;
-  const values = new FormData(form);
+  if (!currentUser) return;
+  const values = new FormData(event.currentTarget);
   const payload = {
     full_name: values.get("full_name").trim(),
     email: values.get("email").trim(),
@@ -100,23 +240,21 @@ document.querySelector("#profileForm").addEventListener("submit", async event =>
   };
 
   try {
-    const url = currentStudent ? `${API}/students/${currentStudent.id}` : `${API}/students/`;
-    const method = currentStudent ? "PUT" : "POST";
-    const res = await fetch(url, {
-      method,
+    const res = await authFetch(`${API}/auth/me`, {
+      method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      showToast(errData.detail || "Could not save profile");
+      showToast(errData.detail || "Could not update profile");
       return;
     }
 
-    currentStudent = await res.json();
+    currentUser = await res.json();
     renderStudentProfile();
-    showToast("Profile saved to database");
+    showToast("Profile updated");
   } catch (err) {
     console.error(err);
     showToast("Backend server is not reachable");
@@ -128,8 +266,8 @@ document.querySelector("#profileForm").addEventListener("submit", async event =>
 async function loadCompanies() {
   try {
     const [companiesRes, bookmarksRes] = await Promise.all([
-      fetch(`${API}/companies/`),
-      fetch(`${API}/companies/bookmarks`),
+      authFetch(`${API}/companies/`),
+      authFetch(`${API}/companies/bookmarks`),
     ]);
     if (!companiesRes.ok) throw new Error("Failed to load companies");
     const data = await companiesRes.json();
@@ -195,7 +333,7 @@ function openCompany(event) {
   document.querySelector("#bookmarkCompany").addEventListener("click", async btnEvent => {
     const button = btnEvent.currentTarget;
     try {
-      const res = await fetch(`${API}/companies/${encodeURIComponent(company.slug)}/bookmark`, {
+      const res = await authFetch(`${API}/companies/${encodeURIComponent(company.slug)}/bookmark`, {
         method: "POST",
       });
       if (!res.ok) throw new Error("Failed to toggle bookmark");
@@ -241,7 +379,7 @@ function renderCompanyTab(company, tabName, rounds) {
 
 async function loadRoadmap() {
   try {
-    const res = await fetch(`${API}/roadmap/`);
+    const res = await authFetch(`${API}/roadmap/`);
     if (!res.ok) throw new Error("Failed to load roadmap");
     roadmapSteps = await res.json();
     renderRoadmap();
@@ -267,7 +405,7 @@ document.querySelectorAll("[data-roadmap-step]").forEach(button => {
   button.addEventListener("click", async () => {
     const stepIndex = Number(button.dataset.roadmapStep);
     try {
-      const res = await fetch(`${API}/roadmap/${stepIndex}`, { method: "PUT" });
+      const res = await authFetch(`${API}/roadmap/${stepIndex}`, { method: "PUT" });
       if (!res.ok) throw new Error("Failed to update roadmap step");
       const updated = await res.json();
       const idx = roadmapSteps.findIndex(s => s.step_index === stepIndex);
@@ -285,7 +423,7 @@ document.querySelectorAll("[data-roadmap-step]").forEach(button => {
 
 async function loadSummary() {
   try {
-    const res = await fetch(`${API}/practice/summary`);
+    const res = await authFetch(`${API}/practice/summary`);
     if (!res.ok) throw new Error("Failed to load summary");
     summaryData = await res.json();
     renderSummary();
@@ -297,7 +435,6 @@ async function loadSummary() {
 function renderSummary() {
   if (!summaryData) return;
 
-  // Dashboard metric cards
   document.querySelector("#metricAccuracy").textContent = `${summaryData.overall_accuracy}%`;
   document.querySelector("#metricAccuracyNote").textContent =
     summaryData.sessions_completed > 0 ? `Across ${summaryData.sessions_completed} session(s)` : "Start a practice set";
@@ -306,7 +443,6 @@ function renderSummary() {
   document.querySelector("#metricSessions").textContent = summaryData.sessions_completed;
   document.querySelector("#metricMocks").textContent = summaryData.mock_tests_completed;
 
-  // Dashboard topic accuracy bar chart
   const mastery = summaryData.topic_mastery || [];
   document.querySelector("#accuracyChartBars").innerHTML = mastery
     .map((item, idx) => {
@@ -319,7 +455,6 @@ function renderSummary() {
     .map(item => `<span>${escapeHtml(item.topic.split(" ").map(w => w[0]).join(""))}</span>`)
     .join("");
 
-  // Dashboard recent activity
   const recent = summaryData.recent_activity || [];
   document.querySelector("#recentActivityList").innerHTML = recent.length
     ? recent.slice(0, 3).map(item => {
@@ -333,7 +468,6 @@ function renderSummary() {
       }).join("")
     : `<p class="muted">No practice sessions yet — try a quick set!</p>`;
 
-  // Practice view topic list
   document.querySelector("#topicList").innerHTML = mastery
     .map(item => {
       const statusText = item.attempts > 0 ? `${item.accuracy}% accuracy · Practice →` : "Not tried yet · Practice →";
@@ -341,7 +475,6 @@ function renderSummary() {
     })
     .join("");
 
-  // Performance view score ring, mastery bars & recommendations
   document.querySelector("#performanceScore").textContent = summaryData.overall_accuracy;
   document.querySelector("#masteryList").innerHTML = mastery
     .map(item => `<div class="mastery-row"><strong>${escapeHtml(item.topic)}</strong><div class="mastery-bar"><span style="width:${item.accuracy}%"></span></div><span>${item.accuracy}%</span></div>`)
@@ -365,7 +498,7 @@ async function startQuiz(mode, navKey = "practice", topic = "All") {
   try {
     const limit = topic === "All" ? 5 : 3;
     const url = `${API}/practice/questions?topic=${encodeURIComponent(topic)}&limit=${limit}`;
-    const res = await fetch(url);
+    const res = await authFetch(url);
     if (!res.ok) throw new Error("Could not load questions");
     currentQuestions = await res.json();
   } catch (err) {
@@ -447,7 +580,7 @@ document.querySelector("#nextQuestion").addEventListener("click", async () => {
   document.querySelector("#nextQuestion").hidden = true;
 
   try {
-    await fetch(`${API}/practice/attempts`, {
+    await authFetch(`${API}/practice/attempts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -506,6 +639,10 @@ document.querySelectorAll("[data-theme-choice]").forEach(button => {
 document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => {
   const view = button.dataset.view;
   if (!view) return;
+  if (!currentUser && view !== "welcome" && view !== "auth") {
+    showView("auth");
+    return;
+  }
   const action = button.dataset.sidebarAction;
   const navKey = button.dataset.navKey || view;
   if (action === "saved-companies") {
@@ -523,8 +660,12 @@ document.querySelectorAll("[data-view]").forEach(button => button.addEventListen
 }));
 
 function showView(viewName, navKey = viewName, scrollTarget = null) {
+  if (!currentUser && viewName !== "welcome" && viewName !== "auth") {
+    viewName = "auth";
+  }
   if (viewName === "companies") filterDirectory();
-  document.documentElement.dataset.page = viewName === "welcome" ? "welcome" : "app";
+  document.documentElement.dataset.page =
+    viewName === "welcome" || viewName === "auth" ? viewName : "app";
   document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
   const view = document.querySelector(`#${viewName}View`);
   if (view) view.classList.add("active");
@@ -570,7 +711,7 @@ document.querySelector("#companyForm").addEventListener("submit", async event =>
   const process = values.get("process").trim();
 
   try {
-    const res = await fetch(`${API}/companies/`, {
+    const res = await authFetch(`${API}/companies/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -619,14 +760,14 @@ function filterDirectory() {
 }
 
 document.querySelector("#globalSearch").addEventListener("keydown", event => {
-  if (event.key === "Enter") {
+  if (event.key === "Enter" && currentUser) {
     showView("companies");
     document.querySelector("#companySearch").value = event.currentTarget.value;
     filterDirectory();
   }
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+  if (event.key === "/" && currentUser && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
     event.preventDefault();
     document.querySelector("#globalSearch").focus();
   }
@@ -635,8 +776,4 @@ document.addEventListener("keydown", event => {
 document.querySelector("#menuButton").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
 document.querySelector("#backToCompanies").addEventListener("click", () => showView("companies"));
 
-// Initial data load from backend
-loadStudent();
-loadCompanies();
-loadRoadmap();
-loadSummary();
+initSession();

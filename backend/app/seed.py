@@ -1,5 +1,6 @@
+from app.core.auth import hash_password
 from app.core.database import Base, SessionLocal, engine
-from app.models import Student, Company, Question, RoadmapStep
+from app.models import User, Student, Company, Question, RoadmapStep
 
 SAMPLE_COMPANIES = [
     ("Amazon", "amazon", "a", "amazon", "Product", "SDE Intern", 5),
@@ -231,9 +232,24 @@ def seed_all(db):
                 )
             )
 
+    demo_user = db.query(User).filter(User.email == "abhishek@example.com").first()
+    if not demo_user:
+        demo_user = User(
+            full_name="Abhishek Kumar",
+            email="abhishek@example.com",
+            password_hash=hash_password("password123"),
+            branch="Computer Science",
+            graduation_year=2027,
+        )
+        db.add(demo_user)
+        db.flush()
+
     for index, title in DEFAULT_ROADMAP_STEPS:
-        if not db.query(RoadmapStep).filter(RoadmapStep.step_index == index).first():
-            db.add(RoadmapStep(step_index=index, title=title, completed=False))
+        if not db.query(RoadmapStep).filter(
+            RoadmapStep.user_id == demo_user.id,
+            RoadmapStep.step_index == index,
+        ).first():
+            db.add(RoadmapStep(user_id=demo_user.id, step_index=index, title=title, completed=False))
 
     if db.query(Student).count() == 0:
         db.add(

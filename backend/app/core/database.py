@@ -12,6 +12,8 @@ BASE_DIR = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
     APP_NAME: str = "Student Employability System"
     DATABASE_URL: str
+    SECRET_KEY: str = "placecraft-dev-secret-key-change-in-production"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

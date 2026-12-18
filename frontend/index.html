@@ -26,6 +26,7 @@
       <div class="sidebar-footer">
         <button class="nav-item" data-view="profile"><span>♙</span> Profile</button>
         <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+        <button class="nav-item logout-item" id="logoutButton" type="button"><span>↪</span> Log out</button>
       </div>
     </aside>
 
@@ -55,7 +56,7 @@
               <h1>Your next step starts with believing you can.</h1>
               <p class="welcome-lead">You don't need to have everything figured out today. Learn at your pace, practise one skill at a time, and take the next step together.</p>
               <p class="welcome-support">Explore hiring guides, prepare for interviews, and make space for the opportunities ahead.</p>
-              <button class="welcome-enter" data-view="dashboard" aria-label="Enter your placement preparation workspace">
+              <button class="welcome-enter" id="enterWorkspaceBtn" aria-label="Enter your placement preparation workspace">
                 <span>Go to my workspace</span><span class="welcome-enter-icon" aria-hidden="true">→</span>
               </button>
               <p class="welcome-reassurance"><span aria-hidden="true">✳</span> A steady path, not a race.</p>
@@ -107,6 +108,40 @@
             <span>Made for students preparing for what comes next.</span>
             <span>Small steps count. Start wherever you are.</span>
           </footer>
+        </section>
+
+        <section id="authView" class="view auth-view">
+          <header class="welcome-header">
+            <div class="welcome-brand"><span class="welcome-brand-mark">P</span><span>PlaceCraft</span></div>
+            <button type="button" class="back-button" id="backToWelcome">← Back to welcome</button>
+          </header>
+          <div class="auth-card">
+            <p class="eyebrow">Student account</p>
+            <h1 id="authHeading">Welcome back</h1>
+            <p class="muted" id="authSubheading">Log in to access your saved companies, roadmap, and practice scores.</p>
+            <div class="auth-tabs" role="tablist">
+              <button type="button" class="auth-tab active" data-auth-tab="login">Log in</button>
+              <button type="button" class="auth-tab" data-auth-tab="signup">Sign up</button>
+            </div>
+
+            <form id="loginForm" class="auth-form">
+              <label>Email<input name="email" type="email" required placeholder="abhishek@example.com" /></label>
+              <label>Password<input name="password" type="password" required placeholder="Enter your password" /></label>
+              <button type="submit" class="primary-button">Log in</button>
+              <p class="auth-demo-note">Demo account (after running seed): <strong>abhishek@example.com</strong> / <strong>password123</strong></p>
+            </form>
+
+            <form id="signupForm" class="auth-form" hidden>
+              <label>Full name<input name="full_name" required placeholder="e.g. Abhishek Kumar" /></label>
+              <label>Email<input name="email" type="email" required placeholder="e.g. abhishek@example.com" /></label>
+              <label>Password<input name="password" type="password" minlength="6" required placeholder="At least 6 characters" /></label>
+              <div class="auth-row">
+                <label>Branch<input name="branch" required placeholder="e.g. Computer Science" /></label>
+                <label>Graduation year<input name="graduation_year" type="number" min="2020" max="2035" value="2027" required /></label>
+              </div>
+              <button type="submit" class="primary-button">Create account</button>
+            </form>
+          </div>
         </section>
 
         <section id="dashboardView" class="view">
@@ -267,6 +302,7 @@
               <label>Graduation year<input name="graduation_year" id="profileGradYear" type="number" min="2020" max="2035" required placeholder="e.g. 2027" /></label>
               <div class="full-width profile-form-actions">
                 <button type="submit" class="primary-button">Save profile</button>
+                <button type="button" class="secondary-button" id="profileLogoutButton">Log out</button>
               </div>
             </form>
           </section>
