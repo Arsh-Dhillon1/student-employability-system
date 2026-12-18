@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.database import engine, Base
-from app.models import User, Student, Company, Question, PracticeAttempt, Bookmark, RoadmapStep
+from app.core.database import engine, Base, ensure_user_role_column
+from app.models import User, RevokedToken, Student, Company, Question, PracticeAttempt, Bookmark, RoadmapStep
 from app.routers.auth import router as auth_router
 from app.routers.student import router as student_router
 from app.routers.company import router as company_router
@@ -25,7 +25,7 @@ app.add_middleware(
         "http://127.0.0.1:8000",
         "null",
     ],
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -37,6 +37,7 @@ app.include_router(practice_router)
 app.include_router(roadmap_router)
 
 Base.metadata.create_all(bind=engine)
+ensure_user_role_column()
 
 
 @app.get("/")

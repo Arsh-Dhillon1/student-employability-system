@@ -1,5 +1,5 @@
 from app.core.auth import hash_password
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import Base, SessionLocal, engine, ensure_user_role_column
 from app.models import User, Student, Company, Question, RoadmapStep
 
 SAMPLE_COMPANIES = [
@@ -240,8 +240,22 @@ def seed_all(db):
             password_hash=hash_password("password123"),
             branch="Computer Science",
             graduation_year=2027,
+            role="student",
         )
         db.add(demo_user)
+        db.flush()
+
+    admin_user = db.query(User).filter(User.email == "admin@example.com").first()
+    if not admin_user:
+        admin_user = User(
+            full_name="Placement Admin",
+            email="admin@example.com",
+            password_hash=hash_password("admin1234"),
+            branch="Placement Cell",
+            graduation_year=2026,
+            role="admin",
+        )
+        db.add(admin_user)
         db.flush()
 
     for index, title in DEFAULT_ROADMAP_STEPS:
@@ -266,9 +280,10 @@ def seed_all(db):
 
 if __name__ == "__main__":
     Base.metadata.create_all(bind=engine)
+    ensure_user_role_column()
     db = SessionLocal()
     try:
         seed_all(db)
-        print("Seeded companies, questions, roadmap steps, and default student!")
+        print("Seeded companies, questions, roadmap steps, and default users!")
     finally:
         db.close()

@@ -1,14 +1,16 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CompanyCreate(BaseModel):
-    name: str
-    slug: str
-    role: str
-    industry: str = "Community"
-    rounds: int = 1
-    process: str | None = None
-    status: str = "Community added"
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=100)
+    slug: str = Field(default="", max_length=100)
+    role: str = Field(min_length=1, max_length=100)
+    industry: str = Field(default="Community", min_length=1, max_length=50)
+    rounds: int = Field(default=1, ge=1, le=20)
+    process: str | None = Field(default=None, max_length=5000)
+    status: str = Field(default="Community added", min_length=1, max_length=100)
 
 
 class CompanyResponse(BaseModel):
@@ -24,4 +26,4 @@ class CompanyResponse(BaseModel):
     status: str
     is_community: bool
 
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict(from_attributes=True)

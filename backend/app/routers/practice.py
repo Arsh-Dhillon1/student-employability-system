@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, require_admin
 from app.core.database import get_db
 from app.models.practice import Question, PracticeAttempt
 from app.models.user import User
@@ -9,6 +9,9 @@ from app.schemas.practice import (
     AttemptCreate,
     AttemptResponse,
     DashboardSummaryResponse,
+    QuestionCheckRequest,
+    QuestionCheckResponse,
+    QuestionCreate,
     QuestionResponse,
     TopicMasteryItem,
 )
@@ -31,8 +34,6 @@ def _to_question_response(q: Question) -> QuestionResponse:
         topic=q.topic,
         prompt=q.prompt,
         options=[q.option_a, q.option_b, q.option_c, q.option_d],
-        correct_index=q.correct_index,
-        explanation=q.explanation,
     )
 
 
@@ -67,24 +68,78 @@ def list_questions(
     return [_to_question_response(q) for q in questions]
 
 
-@router.post("/attempts", response_model=AttemptResponse)
+@router.post("/questions", response_model=QuestionResponse, status_code=status.HTTP_201_CREATED)
+def create_question(
+    data: QuestionCreate,
+    admin_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    question = Question(
+        topic=data.topic.strip(),
+        prompt=data.prompt.strip(),
+        option_a=data.option_a.strip(),
+        option_b=data.option_b.strip(),
+        option_c=data.option_c.strip(),
+        option_d=data.option_d.strip(),
+        correct_index=data.correct_index,
+        explanation=data.explanation.strip(),
+    )
+    db.add(question)
+    db.commit()
+    db.refresh(question)
+    return _to_question_response(question)
+
+
+@router.post("/check", response_model=QuestionCheckResponse)
+def check_question_answer(
+    data: QuestionCheckRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    question = db.query(Question).filter(Question.id == data.question_id).first()
+    if not question:
+        raise HTTPException(status_code=404, detail="Question not found")
+
+    return QuestionCheckResponse(
+        question_id=question.id,
+        is_correct=(data.selected_index == question.correct_index),
+        correct_index=question.correct_index,
+        explanation=question.explanation,
+    )
+
+
+@router.post("/attempts", response_model=AttemptResponse, status_code=status.HTTP_201_CREATED)
 def create_attempt(
     data: AttemptCreate,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if data.correct_answers > data.total_questions:
-        raise HTTPException(
-            status_code=400,
-            detail="correct_answers cannot exceed total_questions",
-        )
+    # Deduplicate by question_id while preserving order so scores cannot be inflated
+    unique_answers: dict[int, int] = {}
+    for item in data.answers:
+        unique_answers[item.question_id] = item.selected_index
+
+    questions = (
+        db.query(Question)
+        .filter(Question.id.in_(list(unique_answers.keys())))
+        .all()
+    )
+    questions_by_id = {q.id: q for q in questions}
+    missing = [qid for qid in unique_answers if qid not in questions_by_id]
+    if missing:
+        raise HTTPException(status_code=404, detail=f"Question(s) not found: {missing}")
+
+    correct_answers = sum(
+        1 for qid, selected in unique_answers.items()
+        if questions_by_id[qid].correct_index == selected
+    )
 
     attempt = PracticeAttempt(
         user_id=current_user.id,
         mode=data.mode.strip(),
         topic=data.topic.strip(),
-        total_questions=data.total_questions,
-        correct_answers=data.correct_answers,
+        total_questions=len(unique_answers),
+        correct_answers=correct_answers,
     )
     db.add(attempt)
     db.commit()

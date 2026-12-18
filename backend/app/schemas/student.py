@@ -1,17 +1,22 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
 
 class StudentCreate(BaseModel):
-    full_name: str
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    branch: str
-    graduation_year: int
+    branch: str = Field(min_length=1, max_length=100)
+    graduation_year: int = Field(ge=2020, le=2035)
 
 
 class StudentUpdate(BaseModel):
-    full_name: str
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    branch: str
-    graduation_year: int
+    branch: str = Field(min_length=1, max_length=100)
+    graduation_year: int = Field(ge=2020, le=2035)
 
 
 class StudentResponse(BaseModel):
@@ -21,6 +26,4 @@ class StudentResponse(BaseModel):
     branch: str
     graduation_year: int
 
-    model_config = {
-        "from_attributes": True
-    }
+    model_config = ConfigDict(from_attributes=True)

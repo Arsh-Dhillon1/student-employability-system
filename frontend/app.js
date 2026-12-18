@@ -82,7 +82,8 @@ document.querySelector("#backToWelcome").addEventListener("click", () => showVie
 
 document.querySelector("#loginForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const values = new FormData(event.currentTarget);
+  const form = event.currentTarget;
+  const values = new FormData(form);
   try {
     const res = await fetch(`${API}/auth/login`, {
       method: "POST",
@@ -99,19 +100,20 @@ document.querySelector("#loginForm").addEventListener("submit", async event => {
     }
     setToken(data.access_token);
     currentUser = data.user;
-    event.currentTarget.reset();
+    form.reset();
     await loadWorkspaceData();
     showView("dashboard");
     showToast(`Welcome back, ${currentUser.full_name.split(" ")[0]}`);
   } catch (err) {
     console.error(err);
-    showToast("Backend server is not reachable");
+    showToast("Could not connect to backend server");
   }
 });
 
 document.querySelector("#signupForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const values = new FormData(event.currentTarget);
+  const form = event.currentTarget;
+  const values = new FormData(form);
   try {
     const res = await fetch(`${API}/auth/signup`, {
       method: "POST",
@@ -131,21 +133,23 @@ document.querySelector("#signupForm").addEventListener("submit", async event => 
     }
     setToken(data.access_token);
     currentUser = data.user;
-    event.currentTarget.reset();
+    form.reset();
     await loadWorkspaceData();
     showView("dashboard");
     showToast("Account created!");
   } catch (err) {
     console.error(err);
-    showToast("Backend server is not reachable");
+    showToast("Could not connect to backend server");
   }
 });
 
 async function logoutUser() {
   try {
-    await fetch(`${API}/auth/logout`, { method: "POST" });
+    if (getToken()) {
+      await authFetch(`${API}/auth/logout`, { method: "POST" });
+    }
   } catch (_) {
-    // Stateless JWT logout still clears local token
+    // Still clear local token even if server is unreachable
   }
   setToken(null);
   currentUser = null;
@@ -491,6 +495,7 @@ let currentTopic = "All";
 let currentMode = "Practice session";
 let quizIndex = 0;
 let quizCorrect = 0;
+let quizAnswers = [];
 let selectedAnswer = null;
 let quizAnswered = false;
 
@@ -516,6 +521,7 @@ async function startQuiz(mode, navKey = "practice", topic = "All") {
   currentTopic = topic;
   quizIndex = 0;
   quizCorrect = 0;
+  quizAnswers = [];
   document.querySelector("#quizMode").textContent = mode;
   document.querySelector("#quizPanel").hidden = false;
   showView("practice", navKey);
@@ -546,22 +552,44 @@ function renderQuizQuestion() {
   }));
 }
 
-document.querySelector("#checkAnswer").addEventListener("click", () => {
+document.querySelector("#checkAnswer").addEventListener("click", async () => {
   if (selectedAnswer === null || quizAnswered) return;
-  quizAnswered = true;
+  const checkBtn = document.querySelector("#checkAnswer");
+  checkBtn.disabled = true;
   const question = currentQuestions[quizIndex];
-  const correct = selectedAnswer === question.correct_index;
-  if (correct) quizCorrect += 1;
-  document.querySelectorAll(".quiz-choice").forEach(button => {
-    const answerIndex = Number(button.dataset.answer);
-    if (answerIndex === question.correct_index) button.classList.add("correct");
-    else if (answerIndex === selectedAnswer) button.classList.add("incorrect");
-  });
-  const feedback = document.querySelector("#quizFeedback");
-  feedback.textContent = `${correct ? "Correct." : "Not quite."} ${question.explanation}`;
-  feedback.classList.toggle("incorrect", !correct);
-  document.querySelector("#checkAnswer").hidden = true;
-  document.querySelector("#nextQuestion").hidden = false;
+
+  try {
+    const res = await authFetch(`${API}/practice/check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question_id: question.id,
+        selected_index: selectedAnswer,
+      }),
+    });
+    if (!res.ok) throw new Error("Could not check answer");
+    const result = await res.json();
+
+    quizAnswered = true;
+    quizAnswers.push({ question_id: question.id, selected_index: selectedAnswer });
+    if (result.is_correct) quizCorrect += 1;
+
+    document.querySelectorAll(".quiz-choice").forEach(button => {
+      const answerIndex = Number(button.dataset.answer);
+      if (answerIndex === result.correct_index) button.classList.add("correct");
+      else if (answerIndex === selectedAnswer) button.classList.add("incorrect");
+    });
+
+    const feedback = document.querySelector("#quizFeedback");
+    feedback.textContent = `${result.is_correct ? "Correct." : "Not quite."} ${result.explanation}`;
+    feedback.classList.toggle("incorrect", !result.is_correct);
+    checkBtn.hidden = true;
+    document.querySelector("#nextQuestion").hidden = false;
+  } catch (err) {
+    console.error(err);
+    checkBtn.disabled = false;
+    showToast("Could not verify answer with backend");
+  }
 });
 
 document.querySelector("#nextQuestion").addEventListener("click", async () => {
@@ -586,8 +614,7 @@ document.querySelector("#nextQuestion").addEventListener("click", async () => {
       body: JSON.stringify({
         mode: currentMode,
         topic: currentTopic,
-        total_questions: currentQuestions.length,
-        correct_answers: quizCorrect,
+        answers: quizAnswers,
       }),
     });
     await loadSummary();

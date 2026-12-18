@@ -24,7 +24,7 @@ class PracticeAttempt(Base):
     __tablename__ = "student_attempts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     mode: Mapped[str] = mapped_column(String(100), nullable=False)
     topic: Mapped[str] = mapped_column(String(80), nullable=False)
     total_questions: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -41,7 +41,7 @@ class Bookmark(Base):
     __table_args__ = (UniqueConstraint("user_id", "company_slug", name="uq_user_company_bookmark"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     company_slug: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
@@ -50,7 +50,7 @@ class RoadmapStep(Base):
     __table_args__ = (UniqueConstraint("user_id", "step_index", name="uq_user_roadmap_step"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     step_index: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[str] = mapped_column(String(150), nullable=False)
     completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

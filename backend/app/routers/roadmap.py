@@ -17,7 +17,11 @@ DEFAULT_ROADMAP_STEPS = [
 ]
 
 
-def ensure_default_steps(db: Session, user_id: int) -> list[RoadmapStep]:
+def ensure_default_steps(
+    db: Session,
+    user_id: int,
+    commit: bool = True,
+) -> list[RoadmapStep]:
     steps = (
         db.query(RoadmapStep)
         .filter(RoadmapStep.user_id == user_id)
@@ -27,7 +31,10 @@ def ensure_default_steps(db: Session, user_id: int) -> list[RoadmapStep]:
     if not steps:
         for index, title in DEFAULT_ROADMAP_STEPS:
             db.add(RoadmapStep(user_id=user_id, step_index=index, title=title, completed=False))
-        db.commit()
+        if commit:
+            db.commit()
+        else:
+            db.flush()
         steps = (
             db.query(RoadmapStep)
             .filter(RoadmapStep.user_id == user_id)
