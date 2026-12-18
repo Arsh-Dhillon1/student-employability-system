@@ -1,50 +1,493 @@
-const demoCompanies = [
-  { name:"Amazon", slug:"amazon", logo:"a", className:"amazon", industry:"Product", role:"SDE Intern", rounds:5, status:"Sample guide" },
-  { name:"Microsoft", slug:"microsoft", logo:"M", className:"microsoft", industry:"Product", role:"Software Engineer", rounds:4, status:"Sample guide" },
-  { name:"Google", slug:"google", logo:"G", className:"google", industry:"Product", role:"SWE Intern", rounds:5, status:"Sample guide" },
-  { name:"Adobe", slug:"adobe", logo:"A", className:"adobe", industry:"Product", role:"MTS Intern", rounds:4, status:"Sample guide" },
-  { name:"Accenture", slug:"accenture", logo:"A", className:"accenture", industry:"Service", role:"ASE", rounds:3, status:"Sample guide" },
-  { name:"NVIDIA", slug:"nvidia", logo:"N", className:"nvidia", industry:"Product", role:"Hardware Engineer", rounds:4, status:"Sample guide" },
-];
+const API = "http://localhost:8000";
 
-const savedCompanies = JSON.parse(localStorage.getItem("placecraft-companies") || "[]");
-const companies = [...demoCompanies, ...savedCompanies];
+let companies = [];
+let bookmarkedSlugs = [];
+let currentStudent = null;
+let roadmapSteps = [];
+let summaryData = null;
+
 const validThemes = ["sage", "sky", "lavender", "warm"];
 const roundNames = [
-  ["Online Assessment","45-90 minutes","Aptitude, logical reasoning, coding and data structures"],
-  ["Technical Screening","30-45 minutes","Code discussion and problem solving over a video call"],
-  ["Technical Interview","60 minutes","Data structures, algorithms and core computer science"],
-  ["Manager Interview","45 minutes","Project discussion, system design and behavioral fit"],
-  ["HR & Offer","30 minutes","Salary discussion, location, joining and offer letter"],
+  ["Online Assessment", "45-90 minutes", "Aptitude, logical reasoning, coding and data structures"],
+  ["Technical Screening", "30-45 minutes", "Code discussion and problem solving over a video call"],
+  ["Technical Interview", "60 minutes", "Data structures, algorithms and core computer science"],
+  ["Manager Interview", "45 minutes", "Project discussion, system design and behavioral fit"],
+  ["HR & Offer", "30 minutes", "Salary discussion, location, joining and offer letter"],
 ];
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
 }
 
+function showToast(message) {
+  const toast = document.querySelector("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+// --- 1. Student Profile (GET / POST / PUT /students/) ---
+
+async function loadStudent() {
+  try {
+    const res = await fetch(`${API}/students/`);
+    if (!res.ok) throw new Error("Failed to load student profile");
+    const students = await res.json();
+    currentStudent = students.length > 0 ? students[0] : null;
+    renderStudentProfile();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function getInitials(name) {
+  const parts = String(name || "Student").trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0]?.slice(0, 2) || "ST").toUpperCase();
+}
+
+function renderStudentProfile() {
+  const greeting = document.querySelector("#dashboardGreeting");
+  const avatar = document.querySelector("#userAvatar");
+  const profileName = document.querySelector("#profileName");
+  const profileMeta = document.querySelector("#profileMeta");
+  const bar = document.querySelector("#profileCompletionBar");
+  const text = document.querySelector("#profileCompletionText");
+
+  if (!currentStudent) {
+    greeting.textContent = "Good morning, Student";
+    avatar.textContent = "ST";
+    profileName.textContent = "Create your profile";
+    profileMeta.textContent = "Fill out the form below to save your details to the database";
+    bar.style.width = "0%";
+    text.textContent = "0% complete";
+    return;
+  }
+
+  const firstName = currentStudent.full_name.trim().split(/\s+/)[0] || "Student";
+  greeting.textContent = `Good morning, ${firstName}`;
+  avatar.textContent = getInitials(currentStudent.full_name);
+  profileName.textContent = currentStudent.full_name;
+  profileMeta.textContent = `${currentStudent.branch} · ${currentStudent.graduation_year} batch`;
+
+  document.querySelector("#profileFullName").value = currentStudent.full_name;
+  document.querySelector("#profileEmail").value = currentStudent.email;
+  document.querySelector("#profileBranch").value = currentStudent.branch;
+  document.querySelector("#profileGradYear").value = currentStudent.graduation_year;
+
+  const filledFields = [
+    currentStudent.full_name,
+    currentStudent.email,
+    currentStudent.branch,
+    currentStudent.graduation_year,
+  ].filter(Boolean).length;
+  const pct = Math.round((filledFields / 4) * 100);
+  bar.style.width = `${pct}%`;
+  text.textContent = `${pct}% complete`;
+}
+
+document.querySelector("#profileForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const payload = {
+    full_name: values.get("full_name").trim(),
+    email: values.get("email").trim(),
+    branch: values.get("branch").trim(),
+    graduation_year: Number(values.get("graduation_year")),
+  };
+
+  try {
+    const url = currentStudent ? `${API}/students/${currentStudent.id}` : `${API}/students/`;
+    const method = currentStudent ? "PUT" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      showToast(errData.detail || "Could not save profile");
+      return;
+    }
+
+    currentStudent = await res.json();
+    renderStudentProfile();
+    showToast("Profile saved to database");
+  } catch (err) {
+    console.error(err);
+    showToast("Backend server is not reachable");
+  }
+});
+
+// --- 2. Companies & Bookmarks (/companies/ & /companies/bookmarks) ---
+
+async function loadCompanies() {
+  try {
+    const [companiesRes, bookmarksRes] = await Promise.all([
+      fetch(`${API}/companies/`),
+      fetch(`${API}/companies/bookmarks`),
+    ]);
+    if (!companiesRes.ok) throw new Error("Failed to load companies");
+    const data = await companiesRes.json();
+    bookmarkedSlugs = bookmarksRes.ok ? await bookmarksRes.json() : [];
+
+    companies = data.map(c => ({
+      ...c,
+      className: c.class_name,
+      pending: c.is_community,
+    }));
+    renderCompanies(companies);
+  } catch (err) {
+    console.error(err);
+    document.querySelector("#apiStatusNote").textContent =
+      "Could not connect to backend at http://localhost:8000. Start FastAPI with uvicorn to load live data.";
+    showToast("Could not load companies from backend");
+  }
+}
+
 function companyCard(company) {
-  return `<button class="company-card" data-company="${company.slug}">
-    <div class="company-card-top"><span class="company-logo ${company.className}">${company.logo}</span><span class="round-count">${company.rounds} rounds</span></div>
+  return `<button class="company-card" data-company="${escapeHtml(company.slug)}">
+    <div class="company-card-top"><span class="company-logo ${escapeHtml(company.className)}">${escapeHtml(company.logo)}</span><span class="round-count">${company.rounds} rounds</span></div>
     <h3>${escapeHtml(company.name)}</h3><p>${escapeHtml(company.role)}</p>
   </button>`;
 }
 
 function renderCompanies(list) {
-  document.querySelector("#companyGrid").innerHTML = list.slice(0,6).map(companyCard).join("");
+  document.querySelector("#companyGrid").innerHTML = list.slice(0, 6).map(companyCard).join("");
   renderCompanyDirectory(list);
 }
 
 function renderCompanyDirectory(list) {
-  document.querySelector("#companyDirectory").innerHTML = list.map(company => `<button class="directory-card" data-company="${company.slug}">
-    <span class="company-logo ${company.className}">${company.logo}</span>
+  document.querySelector("#companyDirectory").innerHTML = list.map(company => `<button class="directory-card" data-company="${escapeHtml(company.slug)}">
+    <span class="company-logo ${escapeHtml(company.className)}">${escapeHtml(company.logo)}</span>
     <h3>${escapeHtml(company.name)}</h3><p>${escapeHtml(company.industry)} · ${escapeHtml(company.role)}</p>
-    <div class="directory-card-footer"><span>${company.rounds} guide rounds</span><span class="${company.pending ? "pending-label" : ""}">${company.pending ? "Local draft" : "View →"}</span></div>
+    <div class="directory-card-footer"><span>${company.rounds} guide rounds</span><span class="${company.pending ? "pending-label" : ""}">${company.pending ? "Community" : "View →"}</span></div>
   </button>`).join("") || `<p>No companies match your search.</p>`;
 }
 
-renderCompanies(companies);
+function openCompany(event) {
+  const slug = event.currentTarget.dataset.company;
+  const company = companies.find(item => item.slug === slug);
+  if (!company) return;
+  const isBookmarked = bookmarkedSlugs.includes(company.slug);
+  const rounds = company.process
+    ? company.process.split(/\r?\n/).map(text => [text.trim(), "Community shared", "Student-submitted hiring round"]).filter(round => round[0])
+    : roundNames.slice(0, company.rounds);
+  showView("companyDetail");
+  document.querySelector("#companyDetail").innerHTML = `
+    <div class="company-detail-header">
+      <div class="company-detail-title"><span class="company-logo ${escapeHtml(company.className)}">${escapeHtml(company.logo)}</span><div><h1>${escapeHtml(company.name)}</h1><p>${escapeHtml(company.role)} · ${escapeHtml(company.status)}</p></div></div>
+      <button class="secondary-button" id="bookmarkCompany">${isBookmarked ? "★ Bookmarked" : "☆ Bookmark"}</button>
+    </div>
+    <p class="data-note">${company.pending ? "Community-submitted guide stored in your PlaceCraft database." : "Sample preparation guide. Hiring rounds can differ by role, year and location; check the current official recruiter or campus placement notice."}</p>
+    <div class="detail-tabs"><button class="detail-tab active" data-tab="process">Hiring process</button><button class="detail-tab" data-tab="questions">Interview questions</button><button class="detail-tab" data-tab="resources">Resources</button></div>
+    <div id="companyTabContent"></div>`;
+  renderCompanyTab(company, "process", rounds);
+  document.querySelectorAll(".detail-tab").forEach(tab => tab.addEventListener("click", () => {
+    document.querySelectorAll(".detail-tab").forEach(item => item.classList.remove("active"));
+    tab.classList.add("active");
+    renderCompanyTab(company, tab.dataset.tab, rounds);
+  }));
+  document.querySelector("#bookmarkCompany").addEventListener("click", async btnEvent => {
+    const button = btnEvent.currentTarget;
+    try {
+      const res = await fetch(`${API}/companies/${encodeURIComponent(company.slug)}/bookmark`, {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error("Failed to toggle bookmark");
+      const result = await res.json();
+      if (result.bookmarked) {
+        if (!bookmarkedSlugs.includes(company.slug)) bookmarkedSlugs.push(company.slug);
+      } else {
+        bookmarkedSlugs = bookmarkedSlugs.filter(s => s !== company.slug);
+      }
+      button.textContent = result.bookmarked ? "★ Bookmarked" : "☆ Bookmark";
+      showToast(result.bookmarked ? `${company.name} bookmarked` : "Bookmark removed");
+    } catch (err) {
+      console.error(err);
+      showToast("Could not update bookmark");
+    }
+  });
+}
+
+function renderCompanyTab(company, tabName, rounds) {
+  const container = document.querySelector("#companyTabContent");
+  if (tabName === "process") {
+    container.innerHTML = `<div class="detail-layout">
+      <section class="panel timeline">${rounds.map((round, index) => `<article class="timeline-item"><span class="timeline-number">${index + 1}</span><div class="timeline-content"><div class="round-tags"><span class="tag">${escapeHtml(round[1])}</span></div><h3>${escapeHtml(round[0])}</h3><p>${escapeHtml(round[2])}</p></div></article>`).join("")}</section>
+      <aside class="panel round-detail"><h3>Preparation plan</h3><ul><li>Practise coding questions</li><li>Review core CS concepts</li><li>Try a short mock preview</li><li>Reflect on interview experiences</li></ul><button class="primary-button" id="prepareCompany">Start preparation</button></aside>
+    </div>`;
+    document.querySelector("#prepareCompany").addEventListener("click", () => showView("practice"));
+  } else if (tabName === "questions") {
+    container.innerHTML = `<section class="panel question-list"><p class="eyebrow">${escapeHtml(company.name)} practice</p><h2>Common interview topics</h2>
+      <button class="topic-row" data-topic="Data Structures"><strong>Arrays, strings & hashing</strong><span>Data Structures · Practice →</span></button>
+      <button class="topic-row" data-topic="Algorithms"><strong>Searching, sorting & DP</strong><span>Algorithms · Practice →</span></button>
+      <button class="topic-row" data-topic="System Design"><strong>System design basics</strong><span>System Design · Practice →</span></button></section>`;
+  } else {
+    container.innerHTML = `<section class="panel resource-list"><p class="eyebrow">Preparation resources</p><h2>Build your study plan</h2>
+      <div class="topic-row"><strong>Review the hiring rounds</strong><span>${rounds.length} rounds mapped</span></div>
+      <div class="topic-row"><strong>Try a short mock preview</strong><button class="text-button" id="resourceMock">Start →</button></div>
+      <div class="topic-row"><strong>Practice your weaker topics</strong><button class="text-button" id="resourcePractice">Start →</button></div></section>`;
+    document.querySelector("#resourceMock").addEventListener("click", () => startQuiz("Mock test preview", "practice", "All"));
+    document.querySelector("#resourcePractice").addEventListener("click", () => startQuiz("Topic practice", "practice", "All"));
+  }
+}
+
+// --- 3. Roadmap (/roadmap/) ---
+
+async function loadRoadmap() {
+  try {
+    const res = await fetch(`${API}/roadmap/`);
+    if (!res.ok) throw new Error("Failed to load roadmap");
+    roadmapSteps = await res.json();
+    renderRoadmap();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function renderRoadmap() {
+  const completedCount = roadmapSteps.filter(step => step.completed).length;
+  document.querySelectorAll("[data-roadmap-step]").forEach(button => {
+    const idx = Number(button.dataset.roadmapStep);
+    const stepObj = roadmapSteps.find(s => s.step_index === idx);
+    const completed = Boolean(stepObj?.completed);
+    button.classList.toggle("completed", completed);
+    button.setAttribute("aria-pressed", String(completed));
+  });
+  document.querySelector("#roadmapProgress").textContent = completedCount;
+  document.querySelector("#roadmapProgressBar").style.width = `${completedCount * 25}%`;
+}
+
+document.querySelectorAll("[data-roadmap-step]").forEach(button => {
+  button.addEventListener("click", async () => {
+    const stepIndex = Number(button.dataset.roadmapStep);
+    try {
+      const res = await fetch(`${API}/roadmap/${stepIndex}`, { method: "PUT" });
+      if (!res.ok) throw new Error("Failed to update roadmap step");
+      const updated = await res.json();
+      const idx = roadmapSteps.findIndex(s => s.step_index === stepIndex);
+      if (idx >= 0) roadmapSteps[idx] = updated;
+      else roadmapSteps.push(updated);
+      renderRoadmap();
+    } catch (err) {
+      console.error(err);
+      showToast("Could not update roadmap step");
+    }
+  });
+});
+
+// --- 4. Practice Questions, Attempts & Analytics (/practice/) ---
+
+async function loadSummary() {
+  try {
+    const res = await fetch(`${API}/practice/summary`);
+    if (!res.ok) throw new Error("Failed to load summary");
+    summaryData = await res.json();
+    renderSummary();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function renderSummary() {
+  if (!summaryData) return;
+
+  // Dashboard metric cards
+  document.querySelector("#metricAccuracy").textContent = `${summaryData.overall_accuracy}%`;
+  document.querySelector("#metricAccuracyNote").textContent =
+    summaryData.sessions_completed > 0 ? `Across ${summaryData.sessions_completed} session(s)` : "Start a practice set";
+  document.querySelector("#metricSolved").textContent = summaryData.questions_solved;
+  document.querySelector("#metricSolvedNote").textContent = `of ${summaryData.total_available_questions} questions in bank`;
+  document.querySelector("#metricSessions").textContent = summaryData.sessions_completed;
+  document.querySelector("#metricMocks").textContent = summaryData.mock_tests_completed;
+
+  // Dashboard topic accuracy bar chart
+  const mastery = summaryData.topic_mastery || [];
+  document.querySelector("#accuracyChartBars").innerHTML = mastery
+    .map((item, idx) => {
+      const h = Math.max(item.accuracy, 8);
+      const isCurrent = idx === mastery.length - 1 ? "current" : "";
+      return `<span class="${isCurrent}" style="--height:${h}%"><em>${item.accuracy}%</em></span>`;
+    })
+    .join("");
+  document.querySelector("#accuracyChartLabels").innerHTML = mastery
+    .map(item => `<span>${escapeHtml(item.topic.split(" ").map(w => w[0]).join(""))}</span>`)
+    .join("");
+
+  // Dashboard recent activity
+  const recent = summaryData.recent_activity || [];
+  document.querySelector("#recentActivityList").innerHTML = recent.length
+    ? recent.slice(0, 3).map(item => {
+        const cls = item.accuracy >= 70 ? "good" : "";
+        const badge = escapeHtml(item.topic.slice(0, 2).toUpperCase());
+        return `<button class="activity-item" data-topic="${escapeHtml(item.topic)}">
+          <span class="topic-icon os">${badge}</span>
+          <span><strong>${escapeHtml(item.mode)}</strong><small>${escapeHtml(item.topic)} · ${item.correct_answers}/${item.total_questions} correct</small></span>
+          <span class="activity-score ${cls}">${item.accuracy}%</span>
+        </button>`;
+      }).join("")
+    : `<p class="muted">No practice sessions yet — try a quick set!</p>`;
+
+  // Practice view topic list
+  document.querySelector("#topicList").innerHTML = mastery
+    .map(item => {
+      const statusText = item.attempts > 0 ? `${item.accuracy}% accuracy · Practice →` : "Not tried yet · Practice →";
+      return `<button class="topic-row" data-topic="${escapeHtml(item.topic)}"><strong>${escapeHtml(item.topic)}</strong><span>${statusText}</span></button>`;
+    })
+    .join("");
+
+  // Performance view score ring, mastery bars & recommendations
+  document.querySelector("#performanceScore").textContent = summaryData.overall_accuracy;
+  document.querySelector("#masteryList").innerHTML = mastery
+    .map(item => `<div class="mastery-row"><strong>${escapeHtml(item.topic)}</strong><div class="mastery-bar"><span style="width:${item.accuracy}%"></span></div><span>${item.accuracy}%</span></div>`)
+    .join("");
+
+  const weakest = [...mastery].sort((a, b) => a.accuracy - b.accuracy).slice(0, 3);
+  document.querySelector("#recommendationList").innerHTML = weakest
+    .map((item, i) => `<li><span>${i + 1}</span><div><strong>Review ${escapeHtml(item.topic)}</strong><small>${item.attempts > 0 ? `Current accuracy is ${item.accuracy}% across ${item.attempts} attempt(s).` : "You haven't attempted this topic yet."}</small></div></li>`)
+    .join("");
+}
+
+let currentQuestions = [];
+let currentTopic = "All";
+let currentMode = "Practice session";
+let quizIndex = 0;
+let quizCorrect = 0;
+let selectedAnswer = null;
+let quizAnswered = false;
+
+async function startQuiz(mode, navKey = "practice", topic = "All") {
+  try {
+    const limit = topic === "All" ? 5 : 3;
+    const url = `${API}/practice/questions?topic=${encodeURIComponent(topic)}&limit=${limit}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Could not load questions");
+    currentQuestions = await res.json();
+  } catch (err) {
+    console.error(err);
+    showToast("Could not load practice questions from backend");
+    return;
+  }
+
+  if (!currentQuestions.length) {
+    showToast("No questions available yet. Run seed.py in backend.");
+    return;
+  }
+
+  currentMode = mode;
+  currentTopic = topic;
+  quizIndex = 0;
+  quizCorrect = 0;
+  document.querySelector("#quizMode").textContent = mode;
+  document.querySelector("#quizPanel").hidden = false;
+  showView("practice", navKey);
+  renderQuizQuestion();
+  document.querySelector("#quizPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderQuizQuestion() {
+  const question = currentQuestions[quizIndex];
+  selectedAnswer = null;
+  quizAnswered = false;
+  document.querySelector("#quizTitle").textContent = `Question ${quizIndex + 1} of ${currentQuestions.length}`;
+  document.querySelector("#quizProgress").textContent = `${quizIndex + 1} / ${currentQuestions.length}`;
+  document.querySelector("#quizQuestion").textContent = `[${question.topic}] ${question.prompt}`;
+  document.querySelector("#quizFeedback").textContent = "";
+  document.querySelector("#quizFeedback").classList.remove("incorrect");
+  document.querySelector("#checkAnswer").hidden = false;
+  document.querySelector("#checkAnswer").disabled = true;
+  document.querySelector("#nextQuestion").hidden = true;
+  document.querySelector("#quizOptions").innerHTML = question.options.map((option, index) =>
+    `<button class="quiz-choice" data-answer="${index}"><span>${String.fromCharCode(65 + index)}.</span>${escapeHtml(option)}</button>`
+  ).join("");
+  document.querySelectorAll(".quiz-choice").forEach(button => button.addEventListener("click", () => {
+    if (quizAnswered) return;
+    selectedAnswer = Number(button.dataset.answer);
+    document.querySelectorAll(".quiz-choice").forEach(choice => choice.classList.toggle("selected", choice === button));
+    document.querySelector("#checkAnswer").disabled = false;
+  }));
+}
+
+document.querySelector("#checkAnswer").addEventListener("click", () => {
+  if (selectedAnswer === null || quizAnswered) return;
+  quizAnswered = true;
+  const question = currentQuestions[quizIndex];
+  const correct = selectedAnswer === question.correct_index;
+  if (correct) quizCorrect += 1;
+  document.querySelectorAll(".quiz-choice").forEach(button => {
+    const answerIndex = Number(button.dataset.answer);
+    if (answerIndex === question.correct_index) button.classList.add("correct");
+    else if (answerIndex === selectedAnswer) button.classList.add("incorrect");
+  });
+  const feedback = document.querySelector("#quizFeedback");
+  feedback.textContent = `${correct ? "Correct." : "Not quite."} ${question.explanation}`;
+  feedback.classList.toggle("incorrect", !correct);
+  document.querySelector("#checkAnswer").hidden = true;
+  document.querySelector("#nextQuestion").hidden = false;
+});
+
+document.querySelector("#nextQuestion").addEventListener("click", async () => {
+  quizIndex += 1;
+  if (quizIndex < currentQuestions.length) {
+    renderQuizQuestion();
+    return;
+  }
+
+  document.querySelector("#quizTitle").textContent = "Session complete";
+  document.querySelector("#quizQuestion").textContent = `You answered ${quizCorrect} of ${currentQuestions.length} questions correctly.`;
+  document.querySelector("#quizOptions").innerHTML = "";
+  document.querySelector("#quizFeedback").textContent = "Your score has been saved to the database.";
+  document.querySelector("#quizProgress").textContent = "Complete";
+  document.querySelector("#checkAnswer").hidden = true;
+  document.querySelector("#nextQuestion").hidden = true;
+
+  try {
+    await fetch(`${API}/practice/attempts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: currentMode,
+        topic: currentTopic,
+        total_questions: currentQuestions.length,
+        correct_answers: quizCorrect,
+      }),
+    });
+    await loadSummary();
+  } catch (err) {
+    console.error(err);
+  }
+
+  showToast(`Practice complete: ${quizCorrect}/${currentQuestions.length} correct`);
+});
+
+document.querySelector("#exitQuiz").addEventListener("click", () => {
+  document.querySelector("#quizPanel").hidden = true;
+});
+document.querySelector("#startPractice").addEventListener("click", () => startQuiz("Daily practice set", "practice", "All"));
+document.querySelector("#startMock").addEventListener("click", () => startQuiz("Mock test preview", "mock-tests", "All"));
+
+document.querySelector("#downloadReport").addEventListener("click", () => {
+  const mastery = summaryData?.topic_mastery || [];
+  const rows = [
+    ["Topic", "Accuracy (%)", "Attempts"],
+    ...mastery.map(item => [item.topic, item.accuracy, item.attempts]),
+  ];
+  const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const downloadUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = downloadUrl;
+  link.download = "placecraft-performance-report.csv";
+  link.click();
+  URL.revokeObjectURL(downloadUrl);
+  showToast("Performance report exported");
+});
+
+// --- 5. Navigation, Search, Modals & Theme ---
 
 function applyTheme(theme) {
   const selectedTheme = validThemes.includes(theme) ? theme : "sage";
@@ -73,7 +516,7 @@ document.querySelectorAll("[data-view]").forEach(button => button.addEventListen
     return;
   }
   if (action === "mock-tests") {
-    startQuiz("Mock test preview", navKey);
+    startQuiz("Mock test preview", navKey, "All");
     return;
   }
   showView(view, navKey, action === "roadmap" ? "roadmapSteps" : null);
@@ -92,262 +535,108 @@ function showView(viewName, navKey = viewName, scrollTarget = null) {
     else item.removeAttribute("aria-current");
   });
   document.querySelector("#sidebar").classList.remove("open");
-  if (scrollTarget) document.querySelector(`#${scrollTarget}`)?.scrollIntoView({behavior:"smooth",block:"start"});
-  else window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function openCompany(event) {
-  const slug = event.currentTarget.dataset.company;
-  const company = companies.find(item => item.slug === slug);
-  if (!company) return;
-  const isBookmarked = getBookmarks().includes(company.slug);
-  const rounds = company.process
-    ? company.process.split(/\r?\n/).map((text, index) => [text.trim(), "Community shared", "Student-submitted hiring round"]).filter(round => round[0])
-    : roundNames.slice(0, company.rounds);
-  showView("companyDetail");
-  document.querySelector("#companyDetail").innerHTML = `
-    <div class="company-detail-header">
-      <div class="company-detail-title"><span class="company-logo ${company.className}">${escapeHtml(company.logo)}</span><div><h1>${escapeHtml(company.name)}</h1><p>${escapeHtml(company.role)} · ${escapeHtml(company.status)}</p></div></div>
-      <button class="secondary-button" id="bookmarkCompany">${isBookmarked ? "★ Bookmarked" : "☆ Bookmark"}</button>
-    </div>
-    <p class="data-note">${company.pending ? "Community draft saved in this browser; it has not been submitted to a placement office." : "Sample preparation guide. Hiring rounds can differ by role, year and location; check the current official recruiter or campus placement notice."}</p>
-    <div class="detail-tabs"><button class="detail-tab active" data-tab="process">Hiring process</button><button class="detail-tab" data-tab="questions">Interview questions</button><button class="detail-tab" data-tab="resources">Resources</button></div>
-    <div id="companyTabContent"></div>`;
-  renderCompanyTab(company, "process", rounds);
-  document.querySelectorAll(".detail-tab").forEach(tab => tab.addEventListener("click", () => {
-    document.querySelectorAll(".detail-tab").forEach(item => item.classList.remove("active"));
-    tab.classList.add("active");
-    renderCompanyTab(company, tab.dataset.tab, rounds);
-  }));
-  document.querySelector("#bookmarkCompany").addEventListener("click", event => {
-    const bookmarks = getBookmarks();
-    const next = bookmarks.includes(company.slug) ? bookmarks.filter(slugValue => slugValue !== company.slug) : [...bookmarks, company.slug];
-    localStorage.setItem("placecraft-bookmarks", JSON.stringify(next));
-    event.currentTarget.textContent = next.includes(company.slug) ? "★ Bookmarked" : "☆ Bookmark";
-  });
-}
-
-function getBookmarks() {
-  return JSON.parse(localStorage.getItem("placecraft-bookmarks") || "[]");
-}
-
-function renderCompanyTab(company, tabName, rounds) {
-  const container = document.querySelector("#companyTabContent");
-  if (tabName === "process") {
-    container.innerHTML = `<div class="detail-layout">
-      <section class="panel timeline">${rounds.map((round,index) => `<article class="timeline-item"><span class="timeline-number">${index+1}</span><div class="timeline-content"><div class="round-tags"><span class="tag">${escapeHtml(round[1])}</span></div><h3>${escapeHtml(round[0])}</h3><p>${escapeHtml(round[2])}</p></div></article>`).join("")}</section>
-      <aside class="panel round-detail"><h3>Preparation plan</h3><ul><li>Practise coding questions</li><li>Review core CS concepts</li><li>Try a short mock preview</li><li>Reflect on interview experiences</li></ul><button class="primary-button" id="prepareCompany">Start preparation</button></aside>
-    </div>`;
-    document.querySelector("#prepareCompany").addEventListener("click", () => showView("practice"));
-  } else if (tabName === "questions") {
-    container.innerHTML = `<section class="panel question-list"><p class="eyebrow">${escapeHtml(company.name)} practice</p><h2>Common interview topics</h2>
-      <button class="topic-row" data-start-practice><strong>Arrays, strings & hashing</strong><span>Easy–Medium · Practice →</span></button>
-      <button class="topic-row" data-start-practice><strong>Trees, graphs & traversal</strong><span>Medium · Practice →</span></button>
-      <button class="topic-row" data-start-practice><strong>Problem solving & complexity</strong><span>All levels · Practice →</span></button></section>`;
-    container.querySelectorAll("[data-start-practice]").forEach(button => button.addEventListener("click", () => startQuiz("Company practice")));
-  } else {
-    container.innerHTML = `<section class="panel resource-list"><p class="eyebrow">Preparation resources</p><h2>Build your study plan</h2>
-      <div class="topic-row"><strong>Review the hiring rounds</strong><span>${rounds.length} rounds mapped</span></div>
-      <div class="topic-row"><strong>Try a short mock preview</strong><button class="text-button" id="resourceMock">Start →</button></div>
-      <div class="topic-row"><strong>Practice your weaker topics</strong><button class="text-button" id="resourcePractice">Start →</button></div></section>`;
-    document.querySelector("#resourceMock").addEventListener("click", () => startQuiz("Mock test"));
-    document.querySelector("#resourcePractice").addEventListener("click", () => startQuiz("Topic practice"));
-  }
+  if (scrollTarget) document.querySelector(`#${scrollTarget}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  else window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 document.addEventListener("click", event => {
-  const card = event.target.closest("[data-company]");
-  if (card) openCompany({currentTarget:card});
+  const companyCardEl = event.target.closest("[data-company]");
+  if (companyCardEl) {
+    openCompany({ currentTarget: companyCardEl });
+    return;
+  }
+  const topicBtn = event.target.closest("[data-topic]");
+  if (topicBtn) {
+    const topic = topicBtn.dataset.topic;
+    startQuiz(`${topic} practice`, "practice", topic);
+  }
 });
 
 const modal = document.querySelector("#companyModal");
-["#addCompanyButton","#addCompanyButton2"].forEach(id => document.querySelector(id)?.addEventListener("click", () => modal.classList.add("open")));
-["#closeModal","#cancelModal"].forEach(id => document.querySelector(id).addEventListener("click", () => modal.classList.remove("open")));
-modal.addEventListener("click", event => { if(event.target === modal) modal.classList.remove("open"); });
-document.querySelector("#companyForm").addEventListener("submit", event => {
+["#addCompanyButton", "#addCompanyButton2"].forEach(id =>
+  document.querySelector(id)?.addEventListener("click", () => modal.classList.add("open"))
+);
+["#closeModal", "#cancelModal"].forEach(id =>
+  document.querySelector(id).addEventListener("click", () => modal.classList.remove("open"))
+);
+modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("open"); });
+
+document.querySelector("#companyForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const values = new FormData(event.currentTarget);
+  const form = event.currentTarget;
+  const values = new FormData(form);
   const name = values.get("company").trim();
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  if (companies.some(company => company.name.toLowerCase() === name.toLowerCase())) {
-    showToast("That company is already in the directory");
-    return;
-  }
   const process = values.get("process").trim();
-  const company = {
-    name,
-    slug,
-    logo: name.charAt(0).toUpperCase(),
-    className: "accenture",
-    industry: "Community",
-    role: values.get("role").trim(),
-    rounds: process.split(/\r?\n/).filter(round => round.trim()).length,
-    process,
-    status: values.get("type") + " · " + (values.get("date") || "Date not set"),
-    pending: true,
-  };
-  companies.push(company);
-  const pendingCompanies = companies.filter(item => item.pending);
-  localStorage.setItem("placecraft-companies", JSON.stringify(pendingCompanies));
-  modal.classList.remove("open");
-  event.currentTarget.reset();
-  renderCompanies(companies);
-  showToast(`${name} saved as a local draft`);
+
+  try {
+    const res = await fetch(`${API}/companies/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        slug,
+        role: values.get("role").trim(),
+        industry: "Community",
+        rounds: process.split(/\r?\n/).filter(line => line.trim()).length || 1,
+        process,
+        status: values.get("type") + " · " + (values.get("date") || "Date not set"),
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      showToast(errData.detail || "Could not add company");
+      return;
+    }
+
+    modal.classList.remove("open");
+    form.reset();
+    await loadCompanies();
+    showToast(`${name} added`);
+  } catch (err) {
+    console.error(err);
+    showToast("Backend server is not reachable");
+  }
 });
 
-document.querySelector("#companySearch").addEventListener("input", event => filterDirectory());
+document.querySelector("#companySearch").addEventListener("input", () => filterDirectory());
 document.querySelector("#industryFilter").addEventListener("change", () => filterDirectory());
 document.querySelector("#guideFilter").addEventListener("change", () => filterDirectory());
+
 function filterDirectory() {
   const term = document.querySelector("#companySearch").value.toLowerCase();
   const industry = document.querySelector("#industryFilter").value;
   const guideFilter = document.querySelector("#guideFilter").value;
-  const bookmarks = getBookmarks();
   renderCompanyDirectory(companies.filter(company => {
     const matchesText = `${company.name} ${company.role}`.toLowerCase().includes(term);
     const matchesIndustry = !industry || company.industry === industry;
     const matchesType = guideFilter === "all" ||
-      (guideFilter === "bookmarked" && bookmarks.includes(company.slug)) ||
+      (guideFilter === "bookmarked" && bookmarkedSlugs.includes(company.slug)) ||
       (guideFilter === "community" && company.pending);
     return matchesText && matchesIndustry && matchesType;
   }));
 }
 
 document.querySelector("#globalSearch").addEventListener("keydown", event => {
-  if(event.key === "Enter") { showView("companies"); document.querySelector("#companySearch").value = event.currentTarget.value; filterDirectory(); }
+  if (event.key === "Enter") {
+    showView("companies");
+    document.querySelector("#companySearch").value = event.currentTarget.value;
+    filterDirectory();
+  }
 });
-document.addEventListener("keydown", event => { if(event.key === "/" && document.activeElement.tagName !== "INPUT") { event.preventDefault(); document.querySelector("#globalSearch").focus(); } });
+document.addEventListener("keydown", event => {
+  if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    event.preventDefault();
+    document.querySelector("#globalSearch").focus();
+  }
+});
 
 document.querySelector("#menuButton").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
 document.querySelector("#backToCompanies").addEventListener("click", () => showView("companies"));
 
-const roadmapKey = "placecraft-roadmap";
-function renderRoadmap() {
-  const completedSteps = JSON.parse(localStorage.getItem(roadmapKey) || "[]");
-  document.querySelectorAll("[data-roadmap-step]").forEach(button => {
-    const completed = completedSteps.includes(Number(button.dataset.roadmapStep));
-    button.classList.toggle("completed", completed);
-    button.setAttribute("aria-pressed", String(completed));
-  });
-  document.querySelector("#roadmapProgress").textContent = completedSteps.length;
-  document.querySelector("#roadmapProgressBar").style.width = `${completedSteps.length * 25}%`;
-}
-
-document.querySelectorAll("[data-roadmap-step]").forEach(button => {
-  button.addEventListener("click", () => {
-    const step = Number(button.dataset.roadmapStep);
-    const completed = JSON.parse(localStorage.getItem(roadmapKey) || "[]");
-    const updated = completed.includes(step) ? completed.filter(item => item !== step) : [...completed, step];
-    localStorage.setItem(roadmapKey, JSON.stringify(updated));
-    renderRoadmap();
-  });
-});
-renderRoadmap();
-
-const topicRows = [
-  ["Data Structures","72%"],["Algorithms","68%"],["Operating Systems","61%"],["DBMS","74%"],["System Design","55%"],["Aptitude","81%"],
-];
-document.querySelector("#topicList").innerHTML = topicRows.map(([name,score]) => `<button class="topic-row" data-topic="${escapeHtml(name)}"><strong>${escapeHtml(name)}</strong><span>${score} accuracy · Practice →</span></button>`).join("");
-const mastery = [["Data Structures",82],["Algorithms",76],["DBMS",74],["Operating Systems",61],["System Design",55],["Aptitude",81]];
-document.querySelector("#masteryList").innerHTML = mastery.map(([name,score]) => `<div class="mastery-row"><strong>${name}</strong><div class="mastery-bar"><span style="width:${score}%"></span></div><span>${score}%</span></div>`).join("");
-document.querySelector("#downloadReport").addEventListener("click", () => {
-  const rows = [["Topic","Sample mastery score (%)"], ...mastery];
-  const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-  const downloadUrl = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
-  const link = document.createElement("a");
-  link.href = downloadUrl;
-  link.download = "placecraft-sample-performance.csv";
-  link.click();
-  URL.revokeObjectURL(downloadUrl);
-  showToast("Sample performance report exported");
-});
-
-const practiceQuestions = [
-  { prompt:"Which data structure is best suited for checking whether a value has been seen before in constant average time?", options:["Linked list","Hash set","Binary tree without balancing","Queue"], answer:1, explanation:"A hash set provides average O(1) membership checks." },
-  { prompt:"What is the time complexity of binary search on a sorted array?", options:["O(1)","O(log n)","O(n)","O(n log n)"], answer:1, explanation:"Each step halves the remaining search interval." },
-  { prompt:"Which operating-system mechanism allows a process to wait until an event occurs?", options:["Busy waiting only","Blocking","Compilation","Paging"], answer:1, explanation:"A blocked process yields the CPU until the event it needs is available." },
-];
-let quizIndex = 0;
-let quizCorrect = 0;
-let selectedAnswer = null;
-let quizAnswered = false;
-
-function startQuiz(mode, navKey = "practice") {
-  quizIndex = 0;
-  quizCorrect = 0;
-  document.querySelector("#quizMode").textContent = mode;
-  document.querySelector("#quizPanel").hidden = false;
-  showView("practice", navKey);
-  renderQuizQuestion();
-  document.querySelector("#quizPanel").scrollIntoView({behavior:"smooth",block:"start"});
-}
-
-function renderQuizQuestion() {
-  const question = practiceQuestions[quizIndex];
-  selectedAnswer = null;
-  quizAnswered = false;
-  document.querySelector("#quizTitle").textContent = `Question ${quizIndex + 1} of ${practiceQuestions.length}`;
-  document.querySelector("#quizProgress").textContent = `${quizIndex + 1} / ${practiceQuestions.length}`;
-  document.querySelector("#quizQuestion").textContent = question.prompt;
-  document.querySelector("#quizFeedback").textContent = "";
-  document.querySelector("#quizFeedback").classList.remove("incorrect");
-  document.querySelector("#checkAnswer").hidden = false;
-  document.querySelector("#checkAnswer").disabled = true;
-  document.querySelector("#nextQuestion").hidden = true;
-  document.querySelector("#quizOptions").innerHTML = question.options.map((option,index) =>
-    `<button class="quiz-choice" data-answer="${index}"><span>${String.fromCharCode(65 + index)}.</span>${escapeHtml(option)}</button>`
-  ).join("");
-  document.querySelectorAll(".quiz-choice").forEach(button => button.addEventListener("click", () => {
-    if (quizAnswered) return;
-    selectedAnswer = Number(button.dataset.answer);
-    document.querySelectorAll(".quiz-choice").forEach(choice => choice.classList.toggle("selected", choice === button));
-    document.querySelector("#checkAnswer").disabled = false;
-  }));
-}
-
-document.querySelector("#checkAnswer").addEventListener("click", () => {
-  if (selectedAnswer === null || quizAnswered) return;
-  quizAnswered = true;
-  const question = practiceQuestions[quizIndex];
-  const correct = selectedAnswer === question.answer;
-  if (correct) quizCorrect += 1;
-  document.querySelectorAll(".quiz-choice").forEach(button => {
-    const answerIndex = Number(button.dataset.answer);
-    if (answerIndex === question.answer) button.classList.add("correct");
-    else if (answerIndex === selectedAnswer) button.classList.add("incorrect");
-  });
-  const feedback = document.querySelector("#quizFeedback");
-  feedback.textContent = `${correct ? "Correct." : "Not quite."} ${question.explanation}`;
-  feedback.classList.toggle("incorrect", !correct);
-  document.querySelector("#checkAnswer").hidden = true;
-  document.querySelector("#nextQuestion").hidden = false;
-});
-
-document.querySelector("#nextQuestion").addEventListener("click", () => {
-  quizIndex += 1;
-  if (quizIndex < practiceQuestions.length) {
-    renderQuizQuestion();
-    return;
-  }
-  document.querySelector("#quizTitle").textContent = "Session complete";
-  document.querySelector("#quizQuestion").textContent = `You answered ${quizCorrect} of ${practiceQuestions.length} questions correctly.`;
-  document.querySelector("#quizOptions").innerHTML = "";
-  document.querySelector("#quizFeedback").textContent = "Take a moment to review the explanations, then try another topic.";
-  document.querySelector("#quizProgress").textContent = "Complete";
-  document.querySelector("#checkAnswer").hidden = true;
-  document.querySelector("#nextQuestion").hidden = true;
-  showToast(`Practice complete: ${quizCorrect}/${practiceQuestions.length} correct`);
-});
-
-document.querySelector("#exitQuiz").addEventListener("click", () => {
-  document.querySelector("#quizPanel").hidden = true;
-});
-document.querySelector("#startPractice").addEventListener("click", () => startQuiz("Daily practice set"));
-document.querySelector("#startMock").addEventListener("click", () => startQuiz("Mock test preview"));
-document.querySelectorAll("[data-topic]").forEach(item => item.addEventListener("click", () => startQuiz(`${item.dataset.topic} practice`)));
-function showToast(message) {
-  const toast = document.querySelector("#toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 2500);
-}
+// Initial data load from backend
+loadStudent();
+loadCompanies();
+loadRoadmap();
+loadSummary();

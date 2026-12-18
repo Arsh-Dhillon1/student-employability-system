@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PlaceCraft - Placement Preparation</title>
-    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <aside class="sidebar" id="sidebar">
@@ -39,7 +39,7 @@
         </label>
         <div class="top-actions">
           <button class="icon-button" aria-label="Notifications">♢<span class="notification-dot"></span></button>
-          <button class="avatar" data-view="profile" aria-label="Open profile">AK</button>
+          <button class="avatar" id="userAvatar" data-view="profile" aria-label="Open profile">AK</button>
         </div>
       </header>
 
@@ -113,7 +113,7 @@
           <div class="welcome-row">
             <div>
               <p class="eyebrow">Dashboard</p>
-              <h1>Good morning, Abhishek</h1>
+              <h1 id="dashboardGreeting">Good morning, Student</h1>
               <p class="muted">A steady plan beats a stressful sprint. Choose one useful next step.</p>
             </div>
             <button class="primary-button" id="addCompanyButton"><span>＋</span> Add company</button>
@@ -136,23 +136,23 @@
             <div class="hero-decoration" aria-hidden="true"></div>
           </section>
 
-          <p class="demo-data-note">Preview only: dashboard metrics and sample company guides are illustrative until linked to your account and verified data.</p>
+          <p class="demo-data-note" id="apiStatusNote">Connected to backend API · Complete practice sets and update your profile to track live progress.</p>
           <div class="metric-grid">
             <article class="metric-card">
               <span class="metric-icon blue">◎</span>
-              <div><p>Overall accuracy</p><strong>78%</strong><small class="positive">↑ 6% this month</small></div>
+              <div><p>Overall accuracy</p><strong id="metricAccuracy">0%</strong><small class="positive" id="metricAccuracyNote">Start a practice set</small></div>
             </article>
             <article class="metric-card">
               <span class="metric-icon purple">✓</span>
-              <div><p>Questions solved</p><strong>284</strong><small>of 500 questions</small></div>
+              <div><p>Questions solved</p><strong id="metricSolved">0</strong><small id="metricSolvedNote">of 0 questions</small></div>
             </article>
             <article class="metric-card">
               <span class="metric-icon orange">◷</span>
-              <div><p>Study streak</p><strong>12 days</strong><small class="positive">Personal best: 18</small></div>
+              <div><p>Practice sessions</p><strong id="metricSessions">0</strong><small id="metricSessionsNote">Saved to database</small></div>
             </article>
             <article class="metric-card">
               <span class="metric-icon green">★</span>
-              <div><p>Mock tests</p><strong>8</strong><small>2 upcoming</small></div>
+              <div><p>Mock tests</p><strong id="metricMocks">0</strong><small id="metricMocksNote">Quick previews completed</small></div>
             </article>
           </div>
 
@@ -167,39 +167,31 @@
 
             <section class="panel">
               <div class="panel-header">
-                <div><p class="eyebrow">Performance</p><h2>Accuracy trend</h2></div>
-                <select class="compact-select" aria-label="Accuracy period"><option>Last 7 days</option><option>Last 30 days</option></select>
+                <div><p class="eyebrow">Performance</p><h2>Topic accuracy</h2></div>
+                <span class="tag">Live stats</span>
               </div>
-              <div class="chart" aria-label="Weekly accuracy chart">
+              <div class="chart" aria-label="Topic accuracy chart">
                 <div class="chart-grid"></div>
-                <div class="bars">
-                  <span style="--height:55%"><em>62%</em></span>
-                  <span style="--height:68%"><em>68%</em></span>
-                  <span style="--height:61%"><em>64%</em></span>
-                  <span style="--height:76%"><em>76%</em></span>
-                  <span style="--height:72%"><em>72%</em></span>
-                  <span style="--height:82%"><em>82%</em></span>
-                  <span class="current" style="--height:78%"><em>78%</em></span>
+                <div class="bars" id="accuracyChartBars">
+                  <span style="--height:10%"><em>0%</em></span>
                 </div>
-                <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                <div class="chart-labels" id="accuracyChartLabels"><span>No data yet</span></div>
               </div>
             </section>
 
             <section class="panel focus-panel">
               <div class="panel-header"><div><p class="eyebrow">Smart plan</p><h2>Today's focus</h2></div></div>
               <div class="focus-list">
-                <button class="focus-item" data-topic="Dynamic Programming"><span class="topic-icon dp">DP</span><span><strong>Dynamic Programming</strong><small>12 questions left</small></span><em>40 min</em></button>
-                <button class="focus-item" data-topic="Operating Systems"><span class="topic-icon os">OS</span><span><strong>Operating Systems</strong><small>Processes & scheduling</small></span><em>25 min</em></button>
-                <button class="focus-item" data-topic="System Design"><span class="topic-icon sd">SD</span><span><strong>System Design</strong><small>Review high-level design</small></span><em>30 min</em></button>
+                <button class="focus-item" data-topic="Algorithms"><span class="topic-icon dp">AL</span><span><strong>Algorithms</strong><small>Binary search & DP</small></span><em>3 questions</em></button>
+                <button class="focus-item" data-topic="Operating Systems"><span class="topic-icon os">OS</span><span><strong>Operating Systems</strong><small>Processes & scheduling</small></span><em>3 questions</em></button>
+                <button class="focus-item" data-topic="System Design"><span class="topic-icon sd">SD</span><span><strong>System Design</strong><small>Scaling & caching</small></span><em>3 questions</em></button>
               </div>
             </section>
 
             <section class="panel activity-panel">
               <div class="panel-header"><div><p class="eyebrow">Continue</p><h2>Recent activity</h2></div></div>
-              <div class="activity-list">
-                <button class="activity-item"><span class="company-logo amazon">a</span><span><strong>Amazon OA Practice</strong><small>Mock test · Yesterday</small></span><span class="activity-score good">84%</span></button>
-                <button class="activity-item"><span class="company-logo microsoft">M</span><span><strong>Microsoft Interview Prep</strong><small>Graph algorithms · 2 days ago</small></span><span class="activity-score">76%</span></button>
-                <button class="activity-item"><span class="company-logo google">G</span><span><strong>Google Coding Round</strong><small>Practice set · 3 days ago</small></span><span class="activity-score good">91%</span></button>
+              <div class="activity-list" id="recentActivityList">
+                <p class="muted">No practice sessions completed yet.</p>
               </div>
             </section>
           </div>
@@ -252,15 +244,33 @@
         </section>
 
         <section id="performanceView" class="view">
-          <div class="welcome-row"><div><p class="eyebrow">Analytics</p><h1>Performance report</h1><p class="muted">Understand your strengths and where to improve.</p></div><button class="secondary-button" id="downloadReport">Export sample report</button></div>
+          <div class="welcome-row"><div><p class="eyebrow">Analytics</p><h1>Performance report</h1><p class="muted">Understand your strengths and where to improve.</p></div><button class="secondary-button" id="downloadReport">Export report CSV</button></div>
           <div class="performance-grid">
-            <section class="panel stat-panel"><p class="eyebrow">Overall score</p><div class="score-ring"><strong>78</strong><span>/100</span></div></section>
+            <section class="panel stat-panel"><p class="eyebrow">Overall score</p><div class="score-ring"><strong id="performanceScore">0</strong><span>/100</span></div></section>
             <section class="panel stat-panel"><p class="eyebrow">Topic mastery</p><div class="mastery-list" id="masteryList"></div></section>
-            <section class="panel recommendation-panel"><p class="eyebrow">Suggested focus · sample data</p><h2>Your next best actions</h2><ol><li><span>1</span><div><strong>Review Dynamic Programming</strong><small>Use practice results to identify which concepts need more review.</small></div></li><li><span>2</span><div><strong>Practise OS scheduling</strong><small>Revisit process and scheduling fundamentals.</small></div></li><li><span>3</span><div><strong>Try a short mock preview</strong><small>Practise explaining your reasoning under time pressure.</small></div></li></ol></section>
+            <section class="panel recommendation-panel"><p class="eyebrow">Suggested focus</p><h2>Your next best actions</h2><ol id="recommendationList"></ol></section>
           </div>
         </section>
 
-        <section id="profileView" class="view"><div class="welcome-row"><div><p class="eyebrow">Student profile</p><h1>Arjun Kumar</h1><p class="muted">Computer Science · 2027 batch</p></div></div><section class="panel profile-panel"><h2>Profile completion</h2><div class="practice-progress"><span style="width:72%"></span></div><p>72% complete</p></section></section>
+        <section id="profileView" class="view">
+          <div class="welcome-row">
+            <div><p class="eyebrow">Student profile</p><h1 id="profileName">Student Profile</h1><p class="muted" id="profileMeta">Connect your details to personalize your workspace</p></div>
+          </div>
+          <section class="panel profile-panel">
+            <h2>Profile completion</h2>
+            <div class="practice-progress"><span id="profileCompletionBar" style="width:0%"></span></div>
+            <p id="profileCompletionText">0% complete</p>
+            <form id="profileForm" class="form-grid profile-form">
+              <label>Full name<input name="full_name" id="profileFullName" required placeholder="e.g. Abhishek Kumar" /></label>
+              <label>Email<input name="email" id="profileEmail" type="email" required placeholder="e.g. abhishek@example.com" /></label>
+              <label>Branch<input name="branch" id="profileBranch" required placeholder="e.g. Computer Science" /></label>
+              <label>Graduation year<input name="graduation_year" id="profileGradYear" type="number" min="2020" max="2035" required placeholder="e.g. 2027" /></label>
+              <div class="full-width profile-form-actions">
+                <button type="submit" class="primary-button">Save profile</button>
+              </div>
+            </form>
+          </section>
+        </section>
         <section id="settingsView" class="view">
           <div class="welcome-row"><div><p class="eyebrow">Settings</p><h1>Preferences</h1><p class="muted">Make your study space comfortable and focused.</p></div></div>
           <section class="panel profile-panel theme-settings">
@@ -299,7 +309,7 @@
 
     <div class="modal-backdrop" id="companyModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <form class="modal" id="companyForm">
-        <div class="modal-header"><div><p class="eyebrow">Community contribution</p><h2 id="modalTitle">Add a company</h2><p class="muted">Prototype only: this draft stays in this browser.</p></div><button type="button" class="close-button" id="closeModal">×</button></div>
+        <div class="modal-header"><div><p class="eyebrow">Community contribution</p><h2 id="modalTitle">Add a company</h2><p class="muted">Saved to your PlaceCraft PostgreSQL database.</p></div><button type="button" class="close-button" id="closeModal">×</button></div>
         <div class="form-grid">
           <label>Company name<input name="company" required placeholder="e.g. NVIDIA" /></label>
           <label>Job role<input name="role" required placeholder="e.g. Software Engineer" /></label>
@@ -307,11 +317,11 @@
           <label>Visit date<input name="date" type="month" /></label>
           <label class="full-width">Hiring process<textarea name="process" rows="4" required placeholder="Describe the rounds: online assessment, technical interviews, HR round..."></textarea></label>
         </div>
-        <div class="modal-actions"><button type="button" class="secondary-button" id="cancelModal">Cancel</button><button type="submit" class="primary-button">Save local draft</button></div>
+        <div class="modal-actions"><button type="button" class="secondary-button" id="cancelModal">Cancel</button><button type="submit" class="primary-button">Save company</button></div>
       </form>
     </div>
 
     <div class="toast" id="toast">Saved in this browser</div>
-    <script src="/static/app.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

@@ -1,0 +1,10 @@
+<button id="load">Load students</button>
+<pre id="out"></pre>
+
+<script>
+document.getElementById("load").addEventListener("click", async () => {
+  const res = await fetch("http://localhost:8000/students/");
+  const students = await res.json();
+  document.getElementById("out").textContent = JSON.stringify(students, null, 2);
+});
+</script>

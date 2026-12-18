@@ -7,6 +7,13 @@ class StudentCreate(BaseModel):
     graduation_year: int
 
 
+class StudentUpdate(BaseModel):
+    full_name: str
+    email: EmailStr
+    branch: str
+    graduation_year: int
+
+
 class StudentResponse(BaseModel):
     id: int
     full_name: str
